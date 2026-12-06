@@ -204,7 +204,7 @@ export function refine<T>(fn: (value: T) => unknown, params?: RefineParams): Zod
         input: payload.value,
         inst,
         path: [...(def.path ?? [])],
-        params: def.params,
+        ...(def.params && { params: def.params }),
         continue: !def.abort,
       })
     }
