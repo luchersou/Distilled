@@ -3,7 +3,8 @@
 A small, readable reimplementation of the core ideas behind
 [**Hono**](https://github.com/honojs/hono), the small, fast web framework
 built on Web Standards. It is meant to be studied, not used in production:
-about 700 lines of code (plus comments) that show how the real framework works.
+about 700 lines of code (about 1,100 with comments) that show how the real
+framework works.
 
 Original project: **https://github.com/honojs/hono**
 

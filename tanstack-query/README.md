@@ -4,7 +4,7 @@ A small, readable reimplementation of the core ideas behind
 [**TanStack Query**](https://github.com/TanStack/query) (formerly React
 Query), the library for fetching, caching and updating server state. It is
 meant to be studied, not used in production. It has about 1,500 lines of
-code, plus comments, and covers the framework-agnostic core and a React
+code (about 2,000 with comments) and covers the framework-agnostic core and a React
 adapter.
 
 Original project: **https://github.com/TanStack/query**
