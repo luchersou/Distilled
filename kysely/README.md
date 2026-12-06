@@ -3,7 +3,7 @@
 A small, readable reimplementation of the core ideas behind
 [**Kysely**](https://github.com/kysely-org/kysely), the type-safe SQL query
 builder for TypeScript. It is meant to be studied, not used in production:
-about 1,000 lines of commented code that show how the real library works.
+about 1,200 lines of code (plus comments) that show how the real library works.
 
 Original project: **https://github.com/kysely-org/kysely**
 
