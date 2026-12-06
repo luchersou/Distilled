@@ -144,7 +144,11 @@ export function looseObject<S extends Shape>(shape: S, params?: Params): ZodObje
   return object(shape, params).loose()
 }
 
-export function record<K extends SomeType, V extends SomeType>(keyType: K, valueType: V, params?: Params): ZodRecord<K, V> {
+export function record<K extends SomeType, V extends SomeType>(
+  keyType: K,
+  valueType: V,
+  params?: Params,
+): ZodRecord<K, V> {
   return new ZodRecord({ type: 'record', keyType, valueType, ...normalizeParams(params) })
 }
 

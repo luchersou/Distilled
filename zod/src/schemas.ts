@@ -23,7 +23,14 @@
  */
 import * as checks from './checks.ts'
 import type { CheckParams, RefineParams, RefinementCtx, ZodCheck } from './checks.ts'
-import { config, ZodAsyncError, type MaybeAsync, type ParseContext, type ParseContextInternal, type ParsePayload } from './core.ts'
+import {
+  config,
+  ZodAsyncError,
+  type MaybeAsync,
+  type ParseContext,
+  type ParseContextInternal,
+  type ParsePayload,
+} from './core.ts'
 import { finalizeIssue, ZodError, type ErrorMap, type Issue } from './errors.ts'
 import * as parsing from './parse.ts'
 import type { SafeParseResult } from './parse.ts'
@@ -81,6 +88,10 @@ declare const brandSymbol: unique symbol
 /** A type-only tag: `string & Brand<'UserId'>` is not assignable from a plain `string`. */
 export type Brand<B extends PropertyKey> = { [brandSymbol]: { [K in B]: true } }
 
+export type Branded<T extends SomeType, B extends PropertyKey> = T & {
+  _zod: { output: T['_zod']['output'] & Brand<B> }
+}
+
 /** The Standard Schema interface (https://standardschema.dev), shared by validation libraries. */
 export interface StandardSchemaProps<I, O> {
   version: 1
@@ -90,7 +101,18 @@ export interface StandardSchemaProps<I, O> {
 }
 type StandardResult<O> = { value: O; issues?: undefined } | { issues: readonly Issue[] }
 
-export class ZodType<O = unknown, I = unknown, Internals extends ZodTypeInternals<O, I> = ZodTypeInternals<O, I>> {
+/**
+ * `O` and `I` are only a shorthand for annotations such as `z.ZodType<User>`.
+ * The real types live in `Internals`, and methods read them with
+ * `output<this>`. Schemas built from other schemas pass `any` for `O` and `I`:
+ * spelling out their output in the `extends` clause would make TypeScript
+ * evaluate it eagerly, and a recursive schema would come out as `unknown`.
+ */
+export class ZodType<
+  out O = unknown,
+  out I = unknown,
+  out Internals extends ZodTypeInternals<O, I> = ZodTypeInternals<O, I>,
+> {
   readonly _zod: Internals
 
   constructor(def: Internals['def']) {
@@ -110,22 +132,23 @@ export class ZodType<O = unknown, I = unknown, Internals extends ZodTypeInternal
 
   // ── Parsing ──
 
-  parse(data: unknown, params?: ParseContext): O {
+  // Typed from `this` rather than `O`, so `.brand()` (which only changes `_zod.output`) shows up.
+  parse(data: unknown, params?: ParseContext): output<this> {
     return parsing.parse(this, data, params)
   }
-  safeParse(data: unknown, params?: ParseContext): SafeParseResult<O> {
+  safeParse(data: unknown, params?: ParseContext): SafeParseResult<output<this>> {
     return parsing.safeParse(this, data, params)
   }
-  parseAsync(data: unknown, params?: ParseContext): Promise<O> {
+  parseAsync(data: unknown, params?: ParseContext): Promise<output<this>> {
     return parsing.parseAsync(this, data, params)
   }
-  safeParseAsync(data: unknown, params?: ParseContext): Promise<SafeParseResult<O>> {
+  safeParseAsync(data: unknown, params?: ParseContext): Promise<SafeParseResult<output<this>>> {
     return parsing.safeParseAsync(this, data, params)
   }
 
   /** Lets libraries that accept any Standard Schema (form libraries, tRPC...) use this schema. */
-  get '~standard'(): StandardSchemaProps<I, O> {
-    const toStandard = (result: SafeParseResult<O>): StandardResult<O> =>
+  get '~standard'(): StandardSchemaProps<input<this>, output<this>> {
+    const toStandard = (result: SafeParseResult<output<this>>): StandardResult<output<this>> =>
       result.success ? { value: result.data } : { issues: result.error.issues }
     return {
       version: 1,
@@ -145,20 +168,20 @@ export class ZodType<O = unknown, I = unknown, Internals extends ZodTypeInternal
   // ── Building new schemas ──
 
   /** Schemas are immutable: every method returns a copy made by this. */
-  clone(def: Internals['def'] = this._zod.def): this {
-    const Schema = this.constructor as new (def: Internals['def']) => this
+  clone(def: ZodTypeDef = this._zod.def): this {
+    const Schema = this.constructor as new (def: ZodTypeDef) => this
     return new Schema(def)
   }
 
-  check(...newChecks: ZodCheck<O>[]): this {
+  check(...newChecks: ZodCheck<output<this>>[]): this {
     return this.clone({ ...this._zod.def, checks: [...(this._zod.def.checks ?? []), ...newChecks] })
   }
 
-  refine(fn: (value: O) => unknown, params?: RefineParams): this {
+  refine(fn: (value: output<this>) => unknown, params?: RefineParams): this {
     return this.check(checks.refine(fn, params))
   }
 
-  superRefine(fn: (value: O, ctx: RefinementCtx<O>) => void | Promise<void>): this {
+  superRefine(fn: (value: output<this>, ctx: RefinementCtx<output<this>>) => void | Promise<void>): this {
     return this.check(checks.superRefine(fn))
   }
 
@@ -174,13 +197,13 @@ export class ZodType<O = unknown, I = unknown, Internals extends ZodTypeInternal
     return this.nullable().optional()
   }
 
-  default(value: NoUndefined<O> | (() => NoUndefined<O>)): ZodDefault<this> {
-    const defaultValue = typeof value === 'function' ? (value as () => NoUndefined<O>) : () => shallowClone(value)
+  default(value: NoUndefined<output<this>> | (() => NoUndefined<output<this>>)): ZodDefault<this> {
+    const defaultValue = typeof value === 'function' ? value : () => shallowClone(value)
     return new ZodDefault({ type: 'default', innerType: this, defaultValue: defaultValue as never })
   }
 
-  catch(value: O | ((ctx: CatchCtx) => O)): ZodCatch<this> {
-    const catchValue = typeof value === 'function' ? (value as (ctx: CatchCtx) => O) : () => value
+  catch(value: output<this> | ((ctx: CatchCtx) => output<this>)): ZodCatch<this> {
+    const catchValue = typeof value === 'function' ? value : () => value
     return new ZodCatch({ type: 'catch', innerType: this, catchValue: catchValue as never })
   }
 
@@ -198,9 +221,9 @@ export class ZodType<O = unknown, I = unknown, Internals extends ZodTypeInternal
 
   /** `schema.transform(fn)` is `schema.pipe(z.transform(fn))`: transforms are schemas too. */
   transform<NewOut>(
-    fn: (value: O, ctx: RefinementCtx<O>) => NewOut | Promise<NewOut>,
-  ): ZodPipe<this, ZodTransform<Awaited<NewOut>, O>> {
-    return this.pipe(new ZodTransform<Awaited<NewOut>, O>({ type: 'transform', transform: fn as never }))
+    fn: (value: output<this>, ctx: RefinementCtx<output<this>>) => NewOut | Promise<NewOut>,
+  ): ZodPipe<this, ZodTransform<Awaited<NewOut>, output<this>>> {
+    return this.pipe(new ZodTransform<Awaited<NewOut>, output<this>>({ type: 'transform', transform: fn as never }))
   }
 
   pipe<T extends SomeType>(target: T): ZodPipe<this, T> {
@@ -208,8 +231,8 @@ export class ZodType<O = unknown, I = unknown, Internals extends ZodTypeInternal
   }
 
   /** Type only: nothing changes at runtime. */
-  brand<B extends PropertyKey>(): this & { _zod: { output: O & Brand<B> } } {
-    return this as this & { _zod: { output: O & Brand<B> } }
+  brand<B extends PropertyKey>(): Branded<this, B> {
+    return this as Branded<this, B>
   }
 }
 
@@ -533,12 +556,14 @@ export interface ZodLiteralDef<T extends Primitive> extends ZodTypeDef {
   type: 'literal'
   values: readonly T[]
 }
-export interface ZodLiteralInternals<T extends Primitive> extends ZodTypeInternals<T, T> {
+export interface ZodLiteralInternals<T extends Primitive> extends ZodTypeInternals<any, any> {
+  output: T
+  input: T
   def: ZodLiteralDef<T>
   values: Set<T>
 }
 
-export class ZodLiteral<T extends Primitive = Primitive> extends ZodType<T, T, ZodLiteralInternals<T>> {
+export class ZodLiteral<out T extends Primitive = Primitive> extends ZodType<any, any, ZodLiteralInternals<T>> {
   constructor(def: ZodLiteralDef<T>) {
     super(def)
     const values = new Set(def.values)
@@ -565,12 +590,14 @@ export interface ZodEnumDef<T extends EnumLike> extends ZodTypeDef {
   type: 'enum'
   entries: T
 }
-export interface ZodEnumInternals<T extends EnumLike> extends ZodTypeInternals<T[keyof T], T[keyof T]> {
+export interface ZodEnumInternals<T extends EnumLike> extends ZodTypeInternals<any, any> {
+  output: T[keyof T]
+  input: T[keyof T]
   def: ZodEnumDef<T>
   values: Set<T[keyof T]>
 }
 
-export class ZodEnum<T extends EnumLike = EnumLike> extends ZodType<T[keyof T], T[keyof T], ZodEnumInternals<T>> {
+export class ZodEnum<T extends EnumLike = EnumLike> extends ZodType<any, any, ZodEnumInternals<T>> {
   constructor(def: ZodEnumDef<T>) {
     super(def)
     const options = Object.values(def.entries) as T[keyof T][]
@@ -598,11 +625,13 @@ export interface ZodArrayDef<T extends SomeType> extends ZodTypeDef {
   type: 'array'
   element: T
 }
-export interface ZodArrayInternals<T extends SomeType> extends ZodTypeInternals<output<T>[], input<T>[]> {
+export interface ZodArrayInternals<T extends SomeType> extends ZodTypeInternals<any, any> {
+  output: T['_zod']['output'][]
+  input: T['_zod']['input'][]
   def: ZodArrayDef<T>
 }
 
-export class ZodArray<T extends SomeType = SomeType> extends ZodType<output<T>[], input<T>[], ZodArrayInternals<T>> {
+export class ZodArray<out T extends SomeType = SomeType> extends ZodType<any, any, ZodArrayInternals<T>> {
   constructor(def: ZodArrayDef<T>) {
     super(def)
     this._zod.parse = (payload, ctx) => {
@@ -645,16 +674,13 @@ export interface ZodTupleDef<T extends TupleItems> extends ZodTypeDef {
   type: 'tuple'
   items: T
 }
-export interface ZodTupleInternals<T extends TupleItems>
-  extends ZodTypeInternals<{ -readonly [K in keyof T]: output<T[K]> }, { -readonly [K in keyof T]: input<T[K]> }> {
+export interface ZodTupleInternals<T extends TupleItems> extends ZodTypeInternals<any, any> {
+  output: { -readonly [K in keyof T]: output<T[K]> }
+  input: { -readonly [K in keyof T]: input<T[K]> }
   def: ZodTupleDef<T>
 }
 
-export class ZodTuple<T extends TupleItems = TupleItems> extends ZodType<
-  { -readonly [K in keyof T]: output<T[K]> },
-  { -readonly [K in keyof T]: input<T[K]> },
-  ZodTupleInternals<T>
-> {
+export class ZodTuple<out T extends TupleItems = TupleItems> extends ZodType<any, any, ZodTupleInternals<T>> {
   constructor(def: ZodTupleDef<T>) {
     super(def)
     this._zod.parse = (payload, ctx) => {
@@ -692,12 +718,16 @@ export class ZodTuple<T extends TupleItems = TupleItems> extends ZodType<
 
 // ── Objects ───────────────────────────────────────────────────────────────
 
-/** The schema of each property. A property may be a getter, which is how recursive objects are written. */
-export type Shape = { readonly [key: string]: SomeType }
+/**
+ * The schema of each property. A property may be a getter, which is how
+ * recursive objects are written. The values are typed `any` on purpose (as in
+ * the original): checking them against `SomeType` would make TypeScript
+ * evaluate a recursive getter's type while it is still inferring it.
+ */
+export type Shape = { readonly [key: string]: any }
 
-type OptionalKeys<S extends Shape, P extends 'optin' | 'optout'> = {
-  [K in keyof S]: S[K]['_zod'][P] extends 'optional' ? K : never
-}[keyof S]
+type OptionalIn = { _zod: { optin: 'optional' } }
+type OptionalOut = { _zod: { optout: 'optional' } }
 
 type CatchallType<C, T> = C extends SomeType ? { [key: string]: T } : {}
 
@@ -707,14 +737,16 @@ type CatchallType<C, T> = C extends SomeType ? { [key: string]: T } : {}
  * with `optin`, which is how `.default()` makes a key optional in the input
  * but required in the output.
  */
+// Property types are read as `S[K]['_zod']['output']` rather than `output<S[K]>`:
+// a plain property access is evaluated lazily, which recursive schemas need.
 export type ObjectOutput<S extends Shape, C = undefined> = Flatten<
-  { -readonly [K in Exclude<keyof S, OptionalKeys<S, 'optout'>>]: output<S[K]> } & {
-    -readonly [K in OptionalKeys<S, 'optout'>]?: output<S[K]>
+  { -readonly [K in keyof S as S[K] extends OptionalOut ? never : K]: S[K]['_zod']['output'] } & {
+    -readonly [K in keyof S as S[K] extends OptionalOut ? K : never]?: S[K]['_zod']['output']
   } & CatchallType<C, output<C>>
 >
 export type ObjectInput<S extends Shape, C = undefined> = Flatten<
-  { -readonly [K in Exclude<keyof S, OptionalKeys<S, 'optin'>>]: input<S[K]> } & {
-    -readonly [K in OptionalKeys<S, 'optin'>]?: input<S[K]>
+  { -readonly [K in keyof S as S[K] extends OptionalIn ? never : K]: S[K]['_zod']['input'] } & {
+    -readonly [K in keyof S as S[K] extends OptionalIn ? K : never]?: S[K]['_zod']['input']
   } & CatchallType<C, input<C>>
 >
 
@@ -728,7 +760,9 @@ export interface ZodObjectDef<S extends Shape> extends ZodTypeDef {
    */
   catchall?: SomeType | undefined
 }
-export interface ZodObjectInternals<S extends Shape, C> extends ZodTypeInternals<ObjectOutput<S, C>, ObjectInput<S, C>> {
+export interface ZodObjectInternals<S extends Shape, C> extends ZodTypeInternals<any, any> {
+  output: ObjectOutput<S, C>
+  input: ObjectInput<S, C>
   def: ZodObjectDef<S>
   propValues: Record<string, Set<Primitive>>
 }
@@ -736,8 +770,8 @@ export interface ZodObjectInternals<S extends Shape, C> extends ZodTypeInternals
 type Mask<S> = { [K in keyof S]?: true }
 
 export class ZodObject<S extends Shape = Shape, C extends SomeType | undefined = undefined> extends ZodType<
-  ObjectOutput<S, C>,
-  ObjectInput<S, C>,
+  any,
+  any,
   ZodObjectInternals<S, C>
 > {
   constructor(def: ZodObjectDef<S>) {
@@ -745,7 +779,7 @@ export class ZodObject<S extends Shape = Shape, C extends SomeType | undefined =
     defineLazy(this._zod, 'propValues', () => {
       const propValues: Record<string, Set<Primitive>> = {}
       for (const key of Object.keys(def.shape)) {
-        const values = def.shape[key]!._zod.values
+        const values = (def.shape[key] as SomeType)._zod.values
         if (values) propValues[key] = values
       }
       return propValues
@@ -777,7 +811,9 @@ export class ZodObject<S extends Shape = Shape, C extends SomeType | undefined =
           if (catchall instanceof ZodNever) unrecognized.push(key)
           else runKey(key, catchall)
         }
-        if (unrecognized.length) payload.issues.push({ code: 'unrecognized_keys', keys: unrecognized, input, inst: this })
+        if (unrecognized.length) {
+          payload.issues.push({ code: 'unrecognized_keys', keys: unrecognized, input, inst: this })
+        }
       }
       return settle(payload, promises)
     }
@@ -823,7 +859,9 @@ export class ZodObject<S extends Shape = Shape, C extends SomeType | undefined =
   /** Every property becomes optional. */
   partial(): ZodObject<{ [K in keyof S]: ZodOptional<S[K]> }, C> {
     const shape = {}
-    for (const key of Object.keys(this.shape)) defineLazy(shape, key, () => new ZodOptional({ type: 'optional', innerType: this.shape[key]! }))
+    for (const key of Object.keys(this.shape)) {
+      defineLazy(shape, key, () => new ZodOptional({ type: 'optional', innerType: this.shape[key] }))
+    }
     return new ZodObject({ ...this._zod.def, shape }) as never
   }
 
@@ -832,7 +870,7 @@ export class ZodObject<S extends Shape = Shape, C extends SomeType | undefined =
     const shape = {}
     for (const key of Object.keys(this.shape)) {
       defineLazy(shape, key, () => {
-        const schema = this.shape[key]!
+        const schema: SomeType = this.shape[key]
         return schema instanceof ZodOptional ? schema.unwrap() : schema
       })
     }
@@ -862,14 +900,15 @@ export interface ZodRecordDef<K extends SomeType, V extends SomeType> extends Zo
   keyType: K
   valueType: V
 }
-export interface ZodRecordInternals<K extends SomeType, V extends SomeType>
-  extends ZodTypeInternals<Record<output<K> & PropertyKey, output<V>>, Record<input<K> & PropertyKey, input<V>>> {
+export interface ZodRecordInternals<K extends SomeType, V extends SomeType> extends ZodTypeInternals<any, any> {
+  output: Record<output<K> & PropertyKey, output<V>>
+  input: Record<input<K> & PropertyKey, input<V>>
   def: ZodRecordDef<K, V>
 }
 
-export class ZodRecord<K extends SomeType = SomeType, V extends SomeType = SomeType> extends ZodType<
-  Record<output<K> & PropertyKey, output<V>>,
-  Record<input<K> & PropertyKey, input<V>>,
+export class ZodRecord<out K extends SomeType = SomeType, out V extends SomeType = SomeType> extends ZodType<
+  any,
+  any,
   ZodRecordInternals<K, V>
 > {
   constructor(def: ZodRecordDef<K, V>) {
@@ -896,7 +935,9 @@ export class ZodRecord<K extends SomeType = SomeType, V extends SomeType = SomeT
           if (typeof key === 'string' || typeof key === 'number' || typeof key === 'symbol') runValue(key, key)
         }
         const unrecognized = Object.keys(input).filter((key) => !keyValues.has(key))
-        if (unrecognized.length) payload.issues.push({ code: 'unrecognized_keys', keys: unrecognized, input, inst: this })
+        if (unrecognized.length) {
+          payload.issues.push({ code: 'unrecognized_keys', keys: unrecognized, input, inst: this })
+        }
         return settle(payload, promises)
       }
 
@@ -921,11 +962,11 @@ export class ZodRecord<K extends SomeType = SomeType, V extends SomeType = SomeT
 type Options = readonly SomeType[]
 
 /** `'optional'` if any of the schemas has `optin`/`optout` set to `'optional'`. */
-type AnyOptional<T extends SomeType, P extends 'optin' | 'optout'> = true extends (
-  T extends SomeType ? (T['_zod'][P] extends 'optional' ? true : false) : never
-)
-  ? 'optional'
-  : undefined
+type AnyOptional<T extends SomeType, P extends 'optin' | 'optout'> = [
+  T extends SomeType ? (T['_zod'][P] extends 'optional' ? true : never) : never,
+] extends [never]
+  ? undefined
+  : 'optional'
 
 function defineUnionProps(inst: SomeType, options: Options): void {
   const anyOptional = (prop: 'optin' | 'optout') =>
@@ -943,7 +984,9 @@ export interface ZodUnionDef<T extends Options> extends ZodTypeDef {
   type: 'union'
   options: T
 }
-export interface ZodUnionInternals<T extends Options> extends ZodTypeInternals<output<T[number]>, input<T[number]>> {
+export interface ZodUnionInternals<T extends Options> extends ZodTypeInternals<any, any> {
+  output: output<T[number]>
+  input: input<T[number]>
   def: ZodUnionDef<T>
   optin: AnyOptional<T[number], 'optin'>
   optout: AnyOptional<T[number], 'optout'>
@@ -954,11 +997,7 @@ export interface ZodUnionInternals<T extends Options> extends ZodTypeInternals<o
  * issues wins. Since no option can affect the others, union parsing needs no
  * backtracking.
  */
-export class ZodUnion<T extends Options = Options> extends ZodType<
-  output<T[number]>,
-  input<T[number]>,
-  ZodUnionInternals<T>
-> {
+export class ZodUnion<out T extends Options = Options> extends ZodType<any, any, ZodUnionInternals<T>> {
   constructor(def: ZodUnionDef<T>) {
     super(def)
     defineUnionProps(this, def.options)
@@ -1006,7 +1045,9 @@ export interface ZodDiscriminatedUnionDef<T extends Options, D extends string> e
   discriminator: D
 }
 export interface ZodDiscriminatedUnionInternals<T extends Options, D extends string>
-  extends ZodTypeInternals<output<T[number]>, input<T[number]>> {
+  extends ZodTypeInternals<any, any> {
+  output: output<T[number]>
+  input: input<T[number]>
   def: ZodDiscriminatedUnionDef<T, D>
 }
 
@@ -1016,9 +1057,9 @@ export interface ZodDiscriminatedUnionInternals<T extends Options, D extends str
  * key and runs only the matching option: faster, and the errors are about the
  * right option.
  */
-export class ZodDiscriminatedUnion<T extends Options = Options, D extends string = string> extends ZodType<
-  output<T[number]>,
-  input<T[number]>,
+export class ZodDiscriminatedUnion<out T extends Options = Options, out D extends string = string> extends ZodType<
+  any,
+  any,
   ZodDiscriminatedUnionInternals<T, D>
 > {
   constructor(def: ZodDiscriminatedUnionDef<T, D>) {
@@ -1069,15 +1110,16 @@ export interface ZodIntersectionDef<A extends SomeType, B extends SomeType> exte
   left: A
   right: B
 }
-export interface ZodIntersectionInternals<A extends SomeType, B extends SomeType>
-  extends ZodTypeInternals<output<A> & output<B>, input<A> & input<B>> {
+export interface ZodIntersectionInternals<A extends SomeType, B extends SomeType> extends ZodTypeInternals<any, any> {
+  output: output<A> & output<B>
+  input: input<A> & input<B>
   def: ZodIntersectionDef<A, B>
 }
 
 /** Parses the input with both schemas, then deep-merges the two outputs. */
-export class ZodIntersection<A extends SomeType = SomeType, B extends SomeType = SomeType> extends ZodType<
-  output<A> & output<B>,
-  input<A> & input<B>,
+export class ZodIntersection<out A extends SomeType = SomeType, out B extends SomeType = SomeType> extends ZodType<
+  any,
+  any,
   ZodIntersectionInternals<A, B>
 > {
   constructor(def: ZodIntersectionDef<A, B>) {
@@ -1141,18 +1183,15 @@ export interface ZodOptionalDef<T extends SomeType> extends ZodTypeDef {
   type: 'optional'
   innerType: T
 }
-export interface ZodOptionalInternals<T extends SomeType>
-  extends ZodTypeInternals<output<T> | undefined, input<T> | undefined> {
+export interface ZodOptionalInternals<T extends SomeType> extends ZodTypeInternals<any, any> {
+  output: output<T> | undefined
+  input: input<T> | undefined
   def: ZodOptionalDef<T>
   optin: 'optional'
   optout: 'optional'
 }
 
-export class ZodOptional<T extends SomeType = SomeType> extends ZodType<
-  output<T> | undefined,
-  input<T> | undefined,
-  ZodOptionalInternals<T>
-> {
+export class ZodOptional<out T extends SomeType = SomeType> extends ZodType<any, any, ZodOptionalInternals<T>> {
   constructor(def: ZodOptionalDef<T>) {
     super(def)
     this._zod.optin = 'optional'
@@ -1177,17 +1216,15 @@ export interface ZodNullableDef<T extends SomeType> extends ZodTypeDef {
   type: 'nullable'
   innerType: T
 }
-export interface ZodNullableInternals<T extends SomeType> extends ZodTypeInternals<output<T> | null, input<T> | null> {
+export interface ZodNullableInternals<T extends SomeType> extends ZodTypeInternals<any, any> {
+  output: output<T> | null
+  input: input<T> | null
   def: ZodNullableDef<T>
   optin: T['_zod']['optin']
   optout: T['_zod']['optout']
 }
 
-export class ZodNullable<T extends SomeType = SomeType> extends ZodType<
-  output<T> | null,
-  input<T> | null,
-  ZodNullableInternals<T>
-> {
+export class ZodNullable<out T extends SomeType = SomeType> extends ZodType<any, any, ZodNullableInternals<T>> {
   constructor(def: ZodNullableDef<T>) {
     super(def)
     defineLazy(this._zod, 'optin', () => def.innerType._zod.optin)
@@ -1212,8 +1249,9 @@ export interface ZodDefaultDef<T extends SomeType> extends ZodTypeDef {
   innerType: T
   defaultValue: () => NoUndefined<output<T>>
 }
-export interface ZodDefaultInternals<T extends SomeType>
-  extends ZodTypeInternals<NoUndefined<output<T>>, input<T> | undefined> {
+export interface ZodDefaultInternals<T extends SomeType> extends ZodTypeInternals<any, any> {
+  output: NoUndefined<output<T>>
+  input: input<T> | undefined
   def: ZodDefaultDef<T>
   /** The key may be missing in the input... */
   optin: 'optional'
@@ -1221,11 +1259,7 @@ export interface ZodDefaultInternals<T extends SomeType>
   optout?: undefined
 }
 
-export class ZodDefault<T extends SomeType = SomeType> extends ZodType<
-  NoUndefined<output<T>>,
-  input<T> | undefined,
-  ZodDefaultInternals<T>
-> {
+export class ZodDefault<out T extends SomeType = SomeType> extends ZodType<any, any, ZodDefaultInternals<T>> {
   constructor(def: ZodDefaultDef<T>) {
     super(def)
     this._zod.optin = 'optional'
@@ -1254,14 +1288,16 @@ export interface ZodCatchDef<T extends SomeType> extends ZodTypeDef {
   innerType: T
   catchValue(ctx: CatchCtx): output<T>
 }
-export interface ZodCatchInternals<T extends SomeType> extends ZodTypeInternals<output<T>, input<T>> {
+export interface ZodCatchInternals<T extends SomeType> extends ZodTypeInternals<any, any> {
+  output: output<T>
+  input: input<T>
   def: ZodCatchDef<T>
   optin: T['_zod']['optin']
   optout: T['_zod']['optout']
 }
 
 /** Replaces a failed parse with a fallback value. The issues are discarded. */
-export class ZodCatch<T extends SomeType = SomeType> extends ZodType<output<T>, input<T>, ZodCatchInternals<T>> {
+export class ZodCatch<out T extends SomeType = SomeType> extends ZodType<any, any, ZodCatchInternals<T>> {
   constructor(def: ZodCatchDef<T>) {
     super(def)
     defineLazy(this._zod, 'optin', () => def.innerType._zod.optin)
@@ -1293,7 +1329,9 @@ export interface ZodTransformDef<O, I> extends ZodTypeDef {
   type: 'transform'
   transform(input: I, ctx: RefinementCtx<I>): MaybeAsync<O>
 }
-export interface ZodTransformInternals<O, I> extends ZodTypeInternals<O, I> {
+export interface ZodTransformInternals<O, I> extends ZodTypeInternals<any, any> {
+  output: O
+  input: I
   def: ZodTransformDef<O, I>
 }
 
@@ -1302,7 +1340,7 @@ export interface ZodTransformInternals<O, I> extends ZodTypeInternals<O, I> {
  * be used alone: it goes after a schema in a pipe, which only calls it with a
  * value that schema already validated.
  */
-export class ZodTransform<O = unknown, I = unknown> extends ZodType<O, I, ZodTransformInternals<O, I>> {
+export class ZodTransform<out O = unknown, out I = unknown> extends ZodType<any, any, ZodTransformInternals<O, I>> {
   constructor(def: ZodTransformDef<O, I>) {
     super(def)
     this._zod.parse = (payload, ctx) => {
@@ -1325,7 +1363,9 @@ export interface ZodPipeDef<A extends SomeType, B extends SomeType> extends ZodT
   in: A
   out: B
 }
-export interface ZodPipeInternals<A extends SomeType, B extends SomeType> extends ZodTypeInternals<output<B>, input<A>> {
+export interface ZodPipeInternals<A extends SomeType, B extends SomeType> extends ZodTypeInternals<any, any> {
+  output: output<B>
+  input: input<A>
   def: ZodPipeDef<A, B>
   optin: A['_zod']['optin']
   optout: B['_zod']['optout']
@@ -1336,9 +1376,9 @@ export interface ZodPipeInternals<A extends SomeType, B extends SomeType> extend
  * input and its output type is `out`'s output. Transforms, `preprocess` and
  * "validate, then convert, then validate again" are all pipes.
  */
-export class ZodPipe<A extends SomeType = SomeType, B extends SomeType = SomeType> extends ZodType<
-  output<B>,
-  input<A>,
+export class ZodPipe<out A extends SomeType = SomeType, out B extends SomeType = SomeType> extends ZodType<
+  any,
+  any,
   ZodPipeInternals<A, B>
 > {
   constructor(def: ZodPipeDef<A, B>) {
@@ -1375,7 +1415,9 @@ export interface ZodLazyDef<T extends SomeType> extends ZodTypeDef {
   type: 'lazy'
   getter: () => T
 }
-export interface ZodLazyInternals<T extends SomeType> extends ZodTypeInternals<output<T>, input<T>> {
+export interface ZodLazyInternals<T extends SomeType> extends ZodTypeInternals<any, any> {
+  output: output<T>
+  input: input<T>
   def: ZodLazyDef<T>
   optin: T['_zod']['optin']
   optout: T['_zod']['optout']
@@ -1386,7 +1428,7 @@ export interface ZodLazyInternals<T extends SomeType> extends ZodTypeInternals<o
  * to itself before it exists; `z.lazy(() => Category)` delays the reference
  * until it does.
  */
-export class ZodLazy<T extends SomeType = SomeType> extends ZodType<output<T>, input<T>, ZodLazyInternals<T>> {
+export class ZodLazy<out T extends SomeType = SomeType> extends ZodType<any, any, ZodLazyInternals<T>> {
   #inner: T | undefined
 
   constructor(def: ZodLazyDef<T>) {
@@ -1407,12 +1449,14 @@ export interface ZodCustomDef extends ZodTypeDef {
   type: 'custom'
   fn(input: unknown): unknown
 }
-export interface ZodCustomInternals<O> extends ZodTypeInternals<O, O> {
+export interface ZodCustomInternals<O> extends ZodTypeInternals<any, any> {
+  output: O
+  input: O
   def: ZodCustomDef
 }
 
 /** A schema made from a predicate, for types zod has no schema for (`z.instanceof(URL)`). */
-export class ZodCustom<O = unknown> extends ZodType<O, O, ZodCustomInternals<O>> {
+export class ZodCustom<out O = unknown> extends ZodType<any, any, ZodCustomInternals<O>> {
   constructor(def: ZodCustomDef) {
     super(def)
     this._zod.parse = (payload, ctx) => {

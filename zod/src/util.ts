@@ -6,8 +6,11 @@ import type { ErrorMap, RawIssue } from './errors.ts'
 
 export type Primitive = string | number | bigint | boolean | symbol | null | undefined
 
-/** Turns an intersection like `{ a: 1 } & { b?: 2 }` into one object type for nicer hovers. */
-export type Flatten<T> = { [K in keyof T]: T[K] }
+/**
+ * Turns an intersection like `{ a: 1 } & { b?: 2 }` into one object type.
+ * The `& {}` makes editors show the resulting properties instead of the alias.
+ */
+export type Flatten<T> = { [K in keyof T]: T[K] } & {}
 
 export type NoUndefined<T> = T extends undefined ? never : T
 

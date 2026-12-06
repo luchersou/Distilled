@@ -77,9 +77,8 @@ export function length(exact: number, params?: CheckParams): ZodCheck<HasLength>
     if (input.length === exact) return
     const origin = lengthOrigin(input)
     const common = { origin, inclusive: true, exact: true, input, inst, continue: !def.abort }
-    payload.issues.push(
-      input.length > exact ? { code: 'too_big', maximum: exact, ...common } : { code: 'too_small', minimum: exact, ...common },
-    )
+    if (input.length > exact) payload.issues.push({ code: 'too_big', maximum: exact, ...common })
+    else payload.issues.push({ code: 'too_small', minimum: exact, ...common })
   })
 }
 
@@ -140,7 +139,8 @@ function stringFormat(
   const def = { check: 'string_format', ...normalizeParams(params) }
   return createCheck(def, (payload, inst) => {
     if (test(payload.value)) return
-    payload.issues.push({ code: 'invalid_format', format, ...details, input: payload.value, inst, continue: !def.abort })
+    const input = payload.value
+    payload.issues.push({ code: 'invalid_format', format, ...details, input, inst, continue: !def.abort })
   })
 }
 
@@ -221,7 +221,11 @@ export interface RefinementCtx<T = unknown> {
 }
 
 /** What `addIssue` accepts: any issue without the parts zod fills in. `code` defaults to `'custom'`. */
-export type IssueInput = Partial<Omit<RawIssue, 'inst' | 'schema'>>
+export type IssueInput = RawIssue extends infer R
+  ? R extends RawIssue
+    ? Partial<Omit<R, 'inst' | 'schema'>>
+    : never
+  : never
 
 export function createRefinementCtx<T>(payload: ParsePayload<T>, inst: RawIssue['inst']): RefinementCtx<T> {
   return {
