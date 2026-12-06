@@ -1,4 +1,4 @@
-# Conceptual
+# Distilled
 
 > **Don't read the whole codebase. Read the idea behind it.**
 >
