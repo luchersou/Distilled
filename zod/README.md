@@ -3,7 +3,8 @@
 A small, readable reimplementation of the core ideas behind
 [**Zod**](https://github.com/colinhacks/zod) 4, the TypeScript-first schema
 validation library. It is meant to be studied, not used in production: about
-1.9k lines of code (plus comments) that show how the real library works.
+1,900 lines of code (about 2,500 with comments) that show how the real library
+works.
 
 Original project: **https://github.com/colinhacks/zod**
 

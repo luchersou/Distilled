@@ -3,7 +3,7 @@
 A small, readable reimplementation of the core ideas behind
 [**Redis**](https://github.com/redis/redis), the in-memory data store, in
 TypeScript. It is meant to be studied, not used in production: about 1,600
-lines of code (plus comments) that show how the real server works. It speaks
+lines of code (about 2,200 with comments) that show how the real server works. It speaks
 the real Redis protocol (RESP2), so a standard Redis client should be able
 to connect to it.
 
