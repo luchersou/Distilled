@@ -19,6 +19,7 @@ its API.
 | Hono | Web framework built on Web Standards | [hono/](hono/) | ~1.1k vs. ~27k lines | [honojs/hono](https://github.com/honojs/hono) |
 | Redis | In-memory data store (the model is in TypeScript; the original is in C) | [redis/](redis/) | ~2.3k vs. ~230k lines | [redis/redis](https://github.com/redis/redis) |
 | TanStack Query | Server-state fetching and caching (core + React adapter) | [tanstack-query/](tanstack-query/) | ~2.0k vs. ~15.6k lines | [TanStack/query](https://github.com/TanStack/query) |
+| Zod | TypeScript-first schema validation with static type inference | [zod/](zod/) | ~2.5k vs. ~24k lines (Zod 4) | [colinhacks/zod](https://github.com/colinhacks/zod) |
 
 ## How to study a model
 
