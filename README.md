@@ -18,6 +18,7 @@ its API.
 | Kysely | Type-safe SQL query builder for TypeScript | [kysely/](kysely/) | ~1.7k vs. ~46k lines | [kysely-org/kysely](https://github.com/kysely-org/kysely) |
 | Hono | Web framework built on Web Standards | [hono/](hono/) | ~1.1k vs. ~27k lines | [honojs/hono](https://github.com/honojs/hono) |
 | Redis | In-memory data store (the model is in TypeScript; the original is in C) | [redis/](redis/) | ~2.3k vs. ~230k lines | [redis/redis](https://github.com/redis/redis) |
+| TanStack Query | Server-state fetching and caching (core + React adapter) | [tanstack-query/](tanstack-query/) | ~2.0k vs. ~15.6k lines | [TanStack/query](https://github.com/TanStack/query) |
 
 ## How to study a model
 
