@@ -1,0 +1,26 @@
+# Conceptual
+
+> **Don't read the whole codebase. Read the idea behind it.**
+>
+> Large open source projects hide a small, elegant core under years of edge
+> cases. This repository extracts that core.
+
+Each folder is a **conceptual model**: a small, readable reimplementation of a
+large open source project. It keeps the architecture and the key ideas, drops
+everything else, and explains *why* in the comments. Every model is written in
+TypeScript, has tests that prove it works, and has its own README describing
+its API.
+
+## Models
+
+| Project | What it is | Conceptual model | Size (model vs. original) | Original repository |
+| --- | --- | --- | --- | --- |
+| Kysely | Type-safe SQL query builder for TypeScript | [kysely/](kysely/) | ~1.7k vs. ~46k lines | [kysely-org/kysely](https://github.com/kysely-org/kysely) |
+
+## How to study a model
+
+1. Read the model's README to learn its API and see the architecture diagram.
+2. Run its tests (`npm install && npm test` inside the folder) and its example.
+3. Read the source in the order the README's table lists. Each file is short
+   and explains one idea.
+4. Then open the original repository. You will already know your way around.
