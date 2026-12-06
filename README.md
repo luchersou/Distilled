@@ -16,6 +16,7 @@ its API.
 | Project | What it is | Conceptual model | Size (model vs. original) | Original repository |
 | --- | --- | --- | --- | --- |
 | Kysely | Type-safe SQL query builder for TypeScript | [kysely/](kysely/) | ~1.7k vs. ~46k lines | [kysely-org/kysely](https://github.com/kysely-org/kysely) |
+| Hono | Web framework built on Web Standards | [hono/](hono/) | ~1.1k vs. ~27k lines | [honojs/hono](https://github.com/honojs/hono) |
 
 ## How to study a model
 
