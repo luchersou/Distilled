@@ -1,5 +1,9 @@
 # Distilled
 
+<p align="center">
+  <img src="assets/distilled.svg" width="800" alt="Many lines of code flowing through a narrow neck and condensing into a few lines">
+</p>
+
 > **Don't read the whole codebase. Read the idea behind it.**
 >
 > Large open source projects hide a small, elegant core under years of edge
