@@ -39,7 +39,7 @@ function createCheck<T>(
   return inst
 }
 
-type CheckParams = Params<{ abort?: boolean }>
+export type CheckParams = Params<{ abort?: boolean }>
 
 // ── Sizes ─────────────────────────────────────────────────────────────────
 
