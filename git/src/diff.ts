@@ -156,7 +156,8 @@ export function formatFileDiff(path: string, before: DiffSide | undefined, after
     return `${out}Binary files ${before ? `a/${path}` : '/dev/null'} and ${after ? `b/${path}` : '/dev/null'} differ\n`
   }
   out += `--- ${before ? `a/${path}` : '/dev/null'}\n+++ ${after ? `b/${path}` : '/dev/null'}\n`
-  const edits = diffLines(splitLines(before?.content.toString('utf8') ?? ''), splitLines(after?.content.toString('utf8') ?? ''))
+  const text = (side: DiffSide | undefined) => splitLines(side?.content.toString('utf8') ?? '')
+  const edits = diffLines(text(before), text(after))
   return out + formatHunks(edits)
 }
 

@@ -306,14 +306,16 @@ export class Repository {
     if (options.from !== undefined) {
       const before = commitSnapshot(this.objects, this.#resolveCommit(options.from))
       const after = commitSnapshot(this.objects, this.#resolveCommit(options.to ?? 'HEAD'))
-      return diffSnapshots(sortedUnion(before.keys(), after.keys()), (p) => blob(before.get(p)), (p) => blob(after.get(p)))
+      const paths = sortedUnion(before.keys(), after.keys())
+      return diffSnapshots(paths, (p) => blob(before.get(p)), (p) => blob(after.get(p)))
     }
 
     const index = this.readIndex()
     const tracked = new Map([...index.tracked()].map(([path, entry]) => [path, toFlat(entry)]))
     if (options.staged) {
       const head = commitSnapshot(this.objects, this.head())
-      return diffSnapshots(sortedUnion(head.keys(), tracked.keys()), (p) => blob(head.get(p)), (p) => blob(tracked.get(p)))
+      const paths = sortedUnion(head.keys(), tracked.keys())
+      return diffSnapshots(paths, (p) => blob(head.get(p)), (p) => blob(tracked.get(p)))
     }
     const changed = [...index.tracked().values()].filter(
       (entry) => !this.workTree.exists(entry.path) || this.#isModified(entry, index),

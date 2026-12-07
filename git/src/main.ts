@@ -198,7 +198,14 @@ function prettyObject(object: GitObject): string {
         object.message.replace(/\n$/, ''),
       ].join('\n')
     case 'tag':
-      return `object ${object.object}\ntype ${object.objectType}\ntag ${object.tag}\ntagger ${formatSignature(object.tagger)}\n\n${object.message.replace(/\n$/, '')}`
+      return [
+        `object ${object.object}`,
+        `type ${object.objectType}`,
+        `tag ${object.tag}`,
+        `tagger ${formatSignature(object.tagger)}`,
+        '',
+        object.message.replace(/\n$/, ''),
+      ].join('\n')
   }
 }
 
@@ -211,7 +218,10 @@ function formatStatus(repo: Repository): string {
   const section = (title: string, items: string[]) => {
     if (items.length > 0) lines.push('', `${title}:`, ...items.map((item) => `\t${item}`))
   }
-  const describe = (change: FileChange) => `${(change.change === 'added' ? 'new file' : change.change) + ':'}`.padEnd(12) + change.path
+  const describe = (change: FileChange) => {
+    const label = change.change === 'added' ? 'new file' : change.change
+    return `${label}:`.padEnd(12) + change.path
+  }
   section('Changes to be committed', status.staged.map(describe))
   section('Unmerged paths', status.conflicted.map((path) => `both modified: ${path}`))
   section('Changes not staged for commit', status.unstaged.map(describe))

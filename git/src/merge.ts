@@ -159,7 +159,13 @@ export interface TreeMerge {
   readonly conflicts: Map<string, Conflict>
 }
 
-export function mergeTrees(store: ObjectStore, base: FlatTree, ours: FlatTree, theirs: FlatTree, labels: Labels): TreeMerge {
+export function mergeTrees(
+  store: ObjectStore,
+  base: FlatTree,
+  ours: FlatTree,
+  theirs: FlatTree,
+  labels: Labels,
+): TreeMerge {
   const merged: FlatTree = new Map()
   const conflicts = new Map<string, Conflict>()
   const blob = (entry: FlatEntry | undefined) => (entry ? store.readAs(entry.oid, 'blob').content : Buffer.alloc(0))

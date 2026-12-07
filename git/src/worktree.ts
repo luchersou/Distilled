@@ -30,23 +30,27 @@ export const EXECUTABLE_MODE = 0o100755
 
 export class WorkTree {
   readonly root: string
-  readonly #ignore: IgnoreRules
 
   constructor(root: string) {
     this.root = root
-    this.#ignore = IgnoreRules.load(root)
+  }
+
+  /** Read on every call, like Git: editing `.gitignore` takes effect at once. */
+  ignoreRules(): IgnoreRules {
+    return IgnoreRules.load(this.root)
   }
 
   /** Every file under `dir` (relative, `/`-separated), minus `.git` and ignored paths. */
   list(dir = ''): string[] {
     const files: string[] = []
+    const ignore = this.ignoreRules()
     const walk = (relative: string): void => {
       for (const entry of readdirSync(join(this.root, relative), { withFileTypes: true })) {
         const path = relative ? `${relative}/${entry.name}` : entry.name
         if (entry.name === '.git') continue
         if (entry.isDirectory()) {
-          if (!this.#ignore.isIgnored(path, true)) walk(path)
-        } else if (entry.isFile() && !this.#ignore.isIgnored(path, false)) {
+          if (!ignore.isIgnored(path, true)) walk(path)
+        } else if (entry.isFile() && !ignore.isIgnored(path, false)) {
           files.push(path)
         }
         // Symlinks, sockets… are skipped: the model only tracks regular files.
@@ -57,7 +61,7 @@ export class WorkTree {
   }
 
   isIgnored(path: string): boolean {
-    return this.#ignore.isIgnored(path, false)
+    return this.ignoreRules().isIgnored(path, false)
   }
 
   exists(path: string): boolean {
