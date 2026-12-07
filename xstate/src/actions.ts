@@ -104,8 +104,8 @@ function resolveDelay(snapshot: AnyMachineSnapshot, delay: SendOptions<any, any>
  * *internal* queue, which is drained before any external event: the raised
  * event is handled within the same macrostep.
  */
-export function raise<TContext, TEvent extends EventObject>(
-  event: Expr<TContext, TEvent, EventObject>,
+export function raise<TContext, TEvent extends EventObject, TRaised extends EventObject = EventObject>(
+  event: Expr<TContext, TEvent, TRaised>,
   options: SendOptions<TContext, TEvent> = {},
 ): BuiltinAction<TContext, TEvent> {
   return {
@@ -124,9 +124,9 @@ export function raise<TContext, TEvent extends EventObject>(
 }
 
 /** Sends an event to another actor: a child by id, or any actor ref. */
-export function sendTo<TContext, TEvent extends EventObject>(
+export function sendTo<TContext, TEvent extends EventObject, TSent extends EventObject = EventObject>(
   to: Expr<TContext, TEvent, AnyActorRef | string>,
-  event: Expr<TContext, TEvent, EventObject>,
+  event: Expr<TContext, TEvent, TSent>,
   options: SendOptions<TContext, TEvent> = {},
 ): BuiltinAction<TContext, TEvent> {
   return {
@@ -149,11 +149,11 @@ export function sendTo<TContext, TEvent extends EventObject>(
   }
 }
 
-export function sendParent<TContext, TEvent extends EventObject>(
-  event: Expr<TContext, TEvent, EventObject>,
+export function sendParent<TContext, TEvent extends EventObject, TSent extends EventObject = EventObject>(
+  event: Expr<TContext, TEvent, TSent>,
   options: SendOptions<TContext, TEvent> = {},
 ): BuiltinAction<TContext, TEvent> {
-  return { ...sendTo<TContext, TEvent>(({ self }) => self.parent!, event, options), type: 'xstate.sendParent' }
+  return { ...sendTo<TContext, TEvent, TSent>(({ self }) => self.parent!, event, options), type: 'xstate.sendParent' }
 }
 
 /** Cancels a delayed `raise` or `sendTo` by its id. */
@@ -172,13 +172,13 @@ export function cancel<TContext, TEvent extends EventObject>(id: Expr<TContext, 
 // ── log, emit ─────────────────────────────────────────────────────────
 
 export function log<TContext, TEvent extends EventObject>(
-  value: Expr<TContext, TEvent, unknown> = ({ context, event }: ActionArgs<TContext, TEvent>) => ({ context, event }),
+  value: string | ((args: ActionArgs<TContext, TEvent>, params: any) => unknown) = ({ context, event }) => ({ context, event }),
   label?: string,
 ): BuiltinAction<TContext, TEvent> {
   return {
     type: 'xstate.log',
     resolve(_scope, snapshot, args, params) {
-      return [snapshot, { value: resolveExpr(value, args, params), label }]
+      return [snapshot, { value: typeof value === 'function' ? value(args, params) : value, label }]
     },
     execute(scope, params) {
       const { value: resolved, label: resolvedLabel } = params as { value: unknown; label?: string }
@@ -189,7 +189,7 @@ export function log<TContext, TEvent extends EventObject>(
 }
 
 /** Emits an event to whoever listens with `actor.on(type, handler)`: a way out to the outside world. */
-export function emit<TContext, TEvent extends EventObject>(event: Expr<TContext, TEvent, EventObject>): BuiltinAction<TContext, TEvent> {
+export function emit<TContext, TEvent extends EventObject, TEmitted extends EventObject = EventObject>(event: Expr<TContext, TEvent, TEmitted>): BuiltinAction<TContext, TEvent> {
   return {
     type: 'xstate.emit',
     resolve(_scope, snapshot, args, params) {

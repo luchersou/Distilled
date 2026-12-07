@@ -28,7 +28,9 @@ export type MachineContext = Record<string, any>
 export type StateValue = string | { [key: string]: StateValue }
 
 /** The events a descriptor matches: `'SUBMIT'`, `'mouse.*'` or `'*'`. */
-export type ExtractEvent<TEvent extends EventObject, TDescriptor extends string> = TDescriptor extends '*'
+export type ExtractEvent<TEvent extends EventObject, TDescriptor extends string> = string extends TEvent['type']
+  ? TEvent // events not declared: any event may arrive
+  : TDescriptor extends '*'
   ? TEvent
   : TDescriptor extends `${infer Prefix}.*`
     ? Extract<TEvent, { type: `${Prefix}.${string}` }>
@@ -148,11 +150,14 @@ export type TransitionConfigOrTarget<TContext, TEvent extends EventObject> =
   | TransitionConfig<TContext, TEvent>
   | Array<string | TransitionConfig<TContext, TEvent>>
 
-export type TransitionsConfig<TContext, TEvent extends EventObject> = {
-  [K in TEvent['type'] | '*']?: TransitionConfigOrTarget<TContext, ExtractEvent<TEvent, K>>
-} & {
-  [K: `${string}.*`]: TransitionConfigOrTarget<TContext, TEvent>
-}
+/** `'mouse.click'` → `'mouse.*'`; `'a.b.c'` → `'a.*' | 'a.b.*'`. */
+type PartialDescriptors<T extends string> = T extends `${infer Head}.${infer Rest}` ? `${Head}.*` | `${Head}.${PartialDescriptors<Rest>}` : never
+
+export type TransitionsConfig<TContext, TEvent extends EventObject> = string extends TEvent['type']
+  ? { [descriptor: string]: TransitionConfigOrTarget<TContext, TEvent> }
+  : {
+      [K in TEvent['type'] | PartialDescriptors<TEvent['type']> | '*']?: TransitionConfigOrTarget<TContext, ExtractEvent<TEvent, K>>
+    }
 
 export interface InvokeConfig<TContext, TEvent extends EventObject> {
   id?: string
@@ -255,9 +260,10 @@ export interface ActorLogic<TSnapshot extends Snapshot<any>, TEvent extends Even
 }
 export type AnyActorLogic = ActorLogic<any, any, any>
 
-export type SnapshotFrom<T> = T extends ActorLogic<infer S, any, any> ? S : never
-export type EventFrom<T> = T extends ActorLogic<any, infer E, any> ? E : never
-export type InputFrom<T> = T extends ActorLogic<any, any, infer I> ? I : never
+type IsAny<T> = 0 extends 1 & T ? true : false
+export type SnapshotFrom<T> = IsAny<T> extends true ? any : T extends ActorLogic<infer S, any, any> ? S : never
+export type EventFrom<T> = IsAny<T> extends true ? any : T extends ActorLogic<any, infer E, any> ? E : never
+export type InputFrom<T> = IsAny<T> extends true ? any : T extends ActorLogic<any, any, infer I> ? I : never
 
 /** Everything logic may use from the actor running it. */
 export interface ActorScope {
