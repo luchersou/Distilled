@@ -336,28 +336,47 @@ export class Repository {
   // -------------------------------------------------------------------------
 
   /**
-   * `git log`: walks parents from a commit, newest first. A merge has two
-   * parents, so the walk keeps a queue ordered by commit date, and a set so
-   * that history shared by both branches is shown once.
+   * `git log` (in `--date-order`): newest first, but never a parent before
+   * its child, even when clocks disagree or two commits share a timestamp.
+   * History is a graph, not a list: after a merge both branches are walked,
+   * and the commits they share are shown once.
+   *
+   * 1. Collect the commits reachable from the start and count, for each one,
+   *    how many of its children are among them.
+   * 2. A commit is "ready" once all its children have been shown. Among the
+   *    ready ones, show the newest, then release its parents.
    */
   log(revision = 'HEAD', options: { maxCount?: number } = {}): LogEntry[] {
     if (revision === 'HEAD' && !this.head()) {
       throw new Error(`your current branch '${this.currentBranch()}' does not have any commits yet`)
     }
-    const entries: LogEntry[] = []
-    const queue: LogEntry[] = []
-    const seen = new Set<ObjectId>()
-    const push = (oid: ObjectId) => {
-      if (seen.has(oid)) return
-      seen.add(oid)
-      queue.push({ oid, commit: this.objects.readAs(oid, 'commit') })
-      queue.sort((a, b) => a.commit.committer.timestamp - b.commit.committer.timestamp)
+    const start = this.#resolveCommit(revision)
+    const commits = new Map<ObjectId, Commit>()
+    const pendingChildren = new Map<ObjectId, number>()
+    for (const stack = [start]; stack.length > 0; ) {
+      const oid = stack.pop() as ObjectId
+      if (commits.has(oid)) continue
+      const commit = this.objects.readAs(oid, 'commit')
+      commits.set(oid, commit)
+      for (const parent of commit.parents) {
+        pendingChildren.set(parent, (pendingChildren.get(parent) ?? 0) + 1)
+        stack.push(parent)
+      }
     }
-    push(this.#resolveCommit(revision))
-    for (let next = queue.pop(); next; next = queue.pop()) {
-      if (entries.length === (options.maxCount ?? Infinity)) break
-      entries.push(next)
-      next.commit.parents.forEach(push)
+
+    const entries: LogEntry[] = []
+    const ready = [start]
+    const time = (oid: ObjectId) => commits.get(oid)?.committer.timestamp ?? 0
+    while (ready.length > 0 && entries.length < (options.maxCount ?? Infinity)) {
+      ready.sort((a, b) => time(a) - time(b))
+      const oid = ready.pop() as ObjectId
+      const commit = commits.get(oid) as Commit
+      entries.push({ oid, commit })
+      for (const parent of commit.parents) {
+        const left = (pendingChildren.get(parent) ?? 1) - 1
+        pendingChildren.set(parent, left)
+        if (left === 0) ready.push(parent)
+      }
     }
     return entries
   }

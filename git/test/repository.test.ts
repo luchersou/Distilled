@@ -139,6 +139,22 @@ describe('history and revisions', () => {
     expect(() => repo.resolve('nope')).toThrow('unknown revision')
   })
 
+  it('never lists a parent before its child, even when every commit has the same date', () => {
+    const { repo, commit } = tempRepo({ now: () => 1_700_000_000_000 })
+    commit('root', { 'a.txt': '1\n' })
+    repo.checkout('side', { createBranch: true })
+    commit('side', { 'b.txt': 'side\n' })
+    repo.checkout('main')
+    commit('main', { 'a.txt': '2\n' })
+    repo.merge('side')
+    const log = repo.log()
+    const position = new Map(log.map((entry, i) => [entry.oid, i]))
+    for (const { oid, commit: c } of log) {
+      for (const parent of c.parents) expect(position.get(parent)).toBeGreaterThan(position.get(oid) ?? Infinity)
+    }
+    expect(log.at(-1)?.commit.message).toBe('root\n')
+  })
+
   it('creates lightweight and annotated tags, and peels them', () => {
     const { repo, commit } = tempRepo()
     const c1 = commit('one', { 'f.txt': '1\n' })
