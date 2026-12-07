@@ -24,6 +24,7 @@ its API.
 | Redis | In-memory data store (the model is in TypeScript; the original is in C) | [redis/](redis/) | ~2.2k vs. ~230k lines | [redis/redis](https://github.com/redis/redis) |
 | TanStack Query | Server-state fetching and caching (core + React adapter) | [tanstack-query/](tanstack-query/) | ~2.0k vs. ~15.6k lines | [TanStack/query](https://github.com/TanStack/query) |
 | Zod | TypeScript-first schema validation with static type inference | [zod/](zod/) | ~2.5k vs. ~24k lines (Zod 4) | [colinhacks/zod](https://github.com/colinhacks/zod) |
+| Git | Distributed version control (the model is in TypeScript; the original is in C) | [git/](git/) | ~2.4k vs. ~420k lines | [git/git](https://github.com/git/git) |
 
 ## How to study a model
 
