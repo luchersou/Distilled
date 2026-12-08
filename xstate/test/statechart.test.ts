@@ -328,6 +328,26 @@ describe('final states and history', () => {
     expect(run(config('deep'), ['NEXT', 'NEXT', 'OFF', 'RESTART']).snapshot.value).toEqual({ on: 'a' })
   })
 
+  it('deep history restores every region of a parallel state; without a record, it enters them all', () => {
+    const config = {
+      initial: 'off',
+      states: {
+        off: { on: { POWER: 'on.hist' } },
+        on: {
+          type: 'parallel' as const,
+          on: { POWER: 'off' },
+          states: {
+            playback: { initial: 'paused', states: { paused: { on: { PLAY: 'playing' } }, playing: {} } },
+            volume: { initial: 'normal', states: { normal: { on: { MUTE: 'muted' } }, muted: {} } },
+            hist: { type: 'history' as const, history: 'deep' as const },
+          },
+        },
+      },
+    }
+    expect(run(config, ['POWER']).snapshot.value).toEqual({ on: { playback: 'paused', volume: 'normal' } })
+    expect(run(config, ['POWER', 'PLAY', 'MUTE', 'POWER', 'POWER']).snapshot.value).toEqual({ on: { playback: 'playing', volume: 'muted' } })
+  })
+
   it('history without a record goes to its default target', () => {
     const { snapshot } = run(
       {

@@ -190,10 +190,12 @@ export class StateNode {
     return node
   }
 
-  /** A history node's default: its `target`, or the parent's initial state. */
+  /** A history node's default: its `target`, else the parent's initial state, or every region of a parallel parent. */
   historyDefaultTarget(): StateNode[] {
-    if (this.config.target !== undefined) return [this.parent!.getStateNodeByPath(this.config.target)]
-    return this.parent!.initial!.target!
+    const parent = this.parent!
+    if (this.config.target !== undefined) return [parent.getStateNodeByPath(this.config.target)]
+    if (parent.type === 'parallel') return Object.values(parent.states).filter((child) => child.type !== 'history')
+    return parent.initial!.target!
   }
 
   /**
