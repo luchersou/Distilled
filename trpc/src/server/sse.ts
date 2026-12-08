@@ -95,6 +95,8 @@ export function sseStreamProducer(opts: SSEStreamProducerOptions): ReadableStrea
       }
       yield { event: 'return', data: '' }
     } catch (cause) {
+      // The client left and the signal aborted whatever the generator awaited: nobody to tell.
+      if (cause instanceof Error && cause.name === 'AbortError') return
       const error = getTRPCErrorFromUnknown(cause)
       yield { event: 'serialized-error', data: JSON.stringify(opts.serialize(opts.formatError(error))) }
     }

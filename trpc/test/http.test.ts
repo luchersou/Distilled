@@ -1,3 +1,4 @@
+import { EventEmitter, on } from 'node:events'
 import { describe, expect, it, vi } from 'vitest'
 import { fetchRequestHandler, initTRPC, tracked, TRPCError, type CreateContextOptions } from '../src/server/index.ts'
 import { readSSEvents } from '../src/server/sse.ts'
@@ -284,6 +285,28 @@ describe('subscriptions over SSE', () => {
     await reader.cancel()
     await tick()
     expect(aborted).toBe(true)
+  })
+
+  it('treats an AbortError after the client left as the end, not a failure', async () => {
+    const t2 = initTRPC.create()
+    const emitter = new EventEmitter()
+    const onError = vi.fn()
+    const router = t2.router({
+      live: t2.procedure.subscription(async function* ({ signal }) {
+        yield 'ready'
+        for await (const [value] of on(emitter, 'value', { signal: signal! })) yield value
+      }),
+    })
+    const res = await fetchRequestHandler({ router, endpoint: '/trpc', req: new Request('http://localhost/trpc/live'), onError })
+    const reader = res.body!.getReader()
+    await reader.read() // connected
+    await reader.read() // ready
+    await tick() // let the generator reach the `on()` wait
+    expect(emitter.listenerCount('value')).toBe(1)
+    await reader.cancel()
+    await tick()
+    expect(emitter.listenerCount('value')).toBe(0)
+    expect(onError).not.toHaveBeenCalled()
   })
 
   it('sends pings while the generator is quiet, when enabled', async () => {
