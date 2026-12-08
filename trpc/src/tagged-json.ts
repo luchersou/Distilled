@@ -55,4 +55,8 @@ function decode(value: unknown): unknown {
   return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, decode(v)]))
 }
 
-export const taggedJSON: DataTransformer = { serialize: encode, deserialize: decode }
+// A missing input stays missing (no `input=` in the URL); undefined inside a value is tagged.
+export const taggedJSON: DataTransformer = {
+  serialize: (value) => (value === undefined ? undefined : encode(value)),
+  deserialize: decode,
+}
