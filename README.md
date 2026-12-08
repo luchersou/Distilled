@@ -26,6 +26,7 @@ its API.
 | Zod | TypeScript-first schema validation with static type inference | [zod/](zod/) | ~2.5k vs. ~24k lines (Zod 4) | [colinhacks/zod](https://github.com/colinhacks/zod) |
 | Git | Distributed version control (the model is in TypeScript; the original is in C) | [git/](git/) | ~2.4k vs. ~420k lines | [git/git](https://github.com/git/git) |
 | XState | State machines, statecharts and actors (core) | [xstate/](xstate/) | ~2.4k vs. ~18k lines (XState 5) | [statelyai/xstate](https://github.com/statelyai/xstate) |
+| BullMQ | Redis-based job queue for Node.js (the model runs on an in-memory stand-in for Redis) | [bullmq/](bullmq/) | ~2.7k vs. ~34k lines (TypeScript + Lua) | [taskforcesh/bullmq](https://github.com/taskforcesh/bullmq) |
 
 ## How to study a model
 
