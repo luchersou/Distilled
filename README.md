@@ -28,6 +28,7 @@ its API.
 | XState | State machines, statecharts and actors (core) | [xstate/](xstate/) | ~2.4k vs. ~18k lines (XState 5) | [statelyai/xstate](https://github.com/statelyai/xstate) |
 | BullMQ | Redis-based job queue for Node.js (the model runs on an in-memory stand-in for Redis) | [bullmq/](bullmq/) | ~2.7k vs. ~34k lines (TypeScript + Lua) | [taskforcesh/bullmq](https://github.com/taskforcesh/bullmq) |
 | tRPC | End-to-end typesafe APIs (server, client, HTTP batching, SSE subscriptions) | [trpc/](trpc/) | ~2.6k vs. ~18k lines (server + client) | [trpc/trpc](https://github.com/trpc/trpc) |
+| Preact Signals | Fine-grained reactive state (core + a React adapter) | [signals/](signals/) | ~1.0k vs. ~2.1k lines (core + React adapter) | [preactjs/signals](https://github.com/preactjs/signals) |
 
 ## How to study a model
 
