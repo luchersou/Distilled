@@ -245,8 +245,15 @@ export class TransactionCoordinator {
         }
       }),
     )
-    if (!stillOurs() || this.#transactions.get(txn.transactionalId) !== txn) return
-    await this.#persist({ ...txn, state: type === 'COMMIT' ? 'CompleteCommit' : 'CompleteAbort', partitions: [] }).catch(() => {})
+    const complete: TransactionMetadata = { ...txn, state: type === 'COMMIT' ? 'CompleteCommit' : 'CompleteAbort', partitions: [] }
+    while (stillOurs() && this.#transactions.get(txn.transactionalId) === txn) {
+      try {
+        await this.#persist(complete)
+        return
+      } catch {
+        await sleep(this.#broker.config.replicaFetchBackoffMs)
+      }
+    }
   }
 
   describe(transactionalId: string): TransactionMetadata | undefined {
