@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { Cluster, type Acks, type Broker } from '../src/index.ts'
+import type { FetchResponse } from '../src/server/broker.ts'
 import { NO_PRODUCER_ID, type BatchInput } from '../src/protocol.ts'
 import { advance, leaderOf, settle, until, useCluster, useFakeTime } from './helpers.ts'
 
@@ -25,10 +26,10 @@ function produce(brokerId: number, value: string, acks: Acks = -1, partition = 0
 /** Committed (below the HW) values, read from the current leader as a consumer would. */
 async function committedValues(partition = 0): Promise<string[]> {
   const leader = leaderOf(ctx.cluster, 't', partition)
-  const [response] = await ctx.cluster.network.send('client', leader, (b) =>
+  const [response] = (await ctx.cluster.network.send('client', leader, (b) =>
     b.fetch([{ tp: { topic: 't', partition }, fetchOffset: 0, maxBytes: 1e9 }], { isolation: 'read_uncommitted', maxWaitMs: 0 }),
-  )
-  if ('error' in response!) throw response.error
+  )) as [FetchResponse]
+  if ('error' in response) throw response.error
   return response.result.batches.flatMap((b) => b.records.map((r) => r.value!))
 }
 
