@@ -30,6 +30,7 @@ its API.
 | tRPC | End-to-end typesafe APIs (server, client, HTTP batching, SSE subscriptions) | [trpc/](trpc/) | ~2.6k vs. ~18k lines (server + client) | [trpc/trpc](https://github.com/trpc/trpc) |
 | Preact Signals | Fine-grained reactive state (core + a React adapter) | [signals/](signals/) | ~1.0k vs. ~2.1k lines (core + React adapter) | [preactjs/signals](https://github.com/preactjs/signals) |
 | Apache Kafka | Distributed event streaming: replicated logs, consumer groups, transactions (the model is in TypeScript; the original is in Java and Scala) | [kafka/](kafka/) | ~4.2k vs. ~430k lines (broker + clients, without Streams and Connect) | [apache/kafka](https://github.com/apache/kafka) |
+| Tailwind CSS | Utility-first CSS framework: the v4 compiler, from class names to CSS | [tailwind/](tailwind/) | ~3.1k vs. ~51k lines (TypeScript compiler + Rust scanner) | [tailwindlabs/tailwindcss](https://github.com/tailwindlabs/tailwindcss) |
 
 ## How to study a model
 
