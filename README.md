@@ -31,6 +31,7 @@ its API.
 | Preact Signals | Fine-grained reactive state (core + a React adapter) | [signals/](signals/) | ~1.0k vs. ~2.1k lines (core + React adapter) | [preactjs/signals](https://github.com/preactjs/signals) |
 | Apache Kafka | Distributed event streaming: replicated logs, consumer groups, transactions (the model is in TypeScript; the original is in Java and Scala) | [kafka/](kafka/) | ~4.2k vs. ~430k lines (broker + clients, without Streams and Connect) | [apache/kafka](https://github.com/apache/kafka) |
 | Tailwind CSS | Utility-first CSS framework: the v4 compiler, from class names to CSS | [tailwind/](tailwind/) | ~3.1k vs. ~51k lines (TypeScript compiler + Rust scanner) | [tailwindlabs/tailwindcss](https://github.com/tailwindlabs/tailwindcss) |
+| Prettier | Opinionated code formatter: the Doc IR, the line-fitting printer, comments, and JSON plus a subset of JavaScript | [prettier/](prettier/) | ~3.4k vs. ~27k lines (doc printer, core and the JavaScript printer, without the parsers; ~50k with every language) | [prettier/prettier](https://github.com/prettier/prettier) |
 
 ## How to study a model
 
