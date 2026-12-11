@@ -17,6 +17,7 @@ function getChildren(doc: Doc, traverseConditionalGroups: boolean): Doc[] {
     case 'if-break':
       return [doc.breakContents, doc.flatContents]
     case 'indent':
+    case 'align':
     case 'indent-if-break':
     case 'line-suffix':
       return [doc.contents]
@@ -96,6 +97,7 @@ export function mapDoc(doc: Doc, fn: (doc: Doc) => Doc): Doc {
     case 'if-break':
       return fn({ ...doc, breakContents: mapDoc(doc.breakContents, fn), flatContents: mapDoc(doc.flatContents, fn) })
     case 'indent':
+    case 'align':
     case 'indent-if-break':
     case 'line-suffix':
       return fn({ ...doc, contents: mapDoc(doc.contents, fn) })

@@ -7,6 +7,7 @@
  * chains, functions, objects and arrays, literals, modules.
  */
 import {
+  align,
   group,
   hardline,
   ifBreak,
@@ -67,7 +68,7 @@ export function printEstree(path: AstPath, options: ParserOptions, print: Print,
         node.kind,
         ' ',
         printed[0]!,
-        indent(printed.slice(1).map((p) => [',', hasValue && !isForHead ? hardline : line, p])),
+        printed.length > 1 ? indent(printed.slice(1).map((p) => [',', hasValue && !isForHead ? hardline : line, p])) : '',
         isForHead ? '' : semi,
       ])
     }
@@ -256,8 +257,9 @@ function printReturnOrThrowArgument(path: AstPath, print: Print): Doc {
 }
 
 /**
- * `test ? a : b`, or, broken, each branch on its own line. A chain in the
- * alternate is not a group of its own, so the whole chain breaks together:
+ * `test ? a : b`, or, broken, each branch on its own line, its contents
+ * aligned after the `? ` or `: `. A chain in the alternate is not a group of
+ * its own, so the whole chain breaks together:
  *
  *   const animal = isBird
  *     ? "bird"
@@ -266,7 +268,9 @@ function printReturnOrThrowArgument(path: AstPath, print: Print): Doc {
  *       : "dog";
  */
 function printTernary(path: AstPath, print: Print): Doc {
-  const parts = [print('test'), indent([line, '? ', print('consequent'), line, ': ', print('alternate')])]
+  const node = path.node
+  const branch = (key: string) => (node[key].type === 'ConditionalExpression' ? print(key) : align(2, print(key)))
+  const parts = [print('test'), indent([line, '? ', branch('consequent'), line, ': ', branch('alternate')])]
   const isNested = path.parent!.type === 'ConditionalExpression' && path.key !== 'test'
   return isNested ? parts : group(parts)
 }

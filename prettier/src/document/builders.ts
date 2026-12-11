@@ -18,6 +18,7 @@ export type DocCommand =
   | Group
   | Fill
   | Indent
+  | Align
   | IfBreak
   | IndentIfBreak
   | Line
@@ -45,6 +46,13 @@ export interface Fill {
 export interface Indent {
   type: 'indent'
   contents: Doc
+}
+
+/** Indents by `n` spaces rather than one level: lines up a continuation with what is above it. */
+export interface Align {
+  type: 'align'
+  contents: Doc
+  n: number
 }
 
 /** One doc if the enclosing group (or the group `groupId`) breaks, another if it is flat. */
@@ -118,6 +126,7 @@ export function conditionalGroup(states: Doc[], options: Omit<GroupOptions, 'exp
 
 export const fill = (parts: Doc[]): Fill => ({ type: 'fill', parts })
 export const indent = (contents: Doc): Indent => ({ type: 'indent', contents })
+export const align = (n: number, contents: Doc): Align => ({ type: 'align', contents, n })
 
 export function ifBreak(breakContents: Doc, flatContents: Doc = '', options: { groupId?: symbol } = {}): IfBreak {
   return { type: 'if-break', breakContents, flatContents, ...(options.groupId && { groupId: options.groupId }) }

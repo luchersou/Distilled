@@ -77,7 +77,7 @@ describe('the doc printer', () => {
 
   it('shows a doc as builder calls', () => {
     expect(printDocToDebug(array(['1', '2']))).toBe(
-      'group(["[", indent([softline, ["1", [",", line], "2"]]), ifBreak(",", ""), softline, "]"])',
+      'group(["[", indent([softline, "1,", line, "2"]), ifBreak(",", ""), softline, "]"])',
     )
     expect(printDocToDebug(['a', hardline, 'b'])).toBe('["a", hardline, "b"]')
   })

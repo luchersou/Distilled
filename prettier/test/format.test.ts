@@ -368,6 +368,30 @@ describe('statements', () => {
     )
   })
 
+  it('aligns what a ternary branch breaks into after its `? ` or `: `', () => {
+    expectFormat(
+      'const items = list.length === 0 ? [] : list.map((item) => ({ id: item.id, label: item.title.trim() }))',
+      dedent`
+        const items =
+          list.length === 0
+            ? []
+            : list.map((item) => ({ id: item.id, label: item.title.trim() }));
+      `,
+    )
+    expectFormat(
+      'return visible.length === 0 ? null : visible.map((todo) => ({ id: todo.id, label: todo.title.trim(), done: todo.done }))',
+      dedent`
+        return visible.length === 0
+          ? null
+          : visible.map((todo) => ({
+              id: todo.id,
+              label: todo.title.trim(),
+              done: todo.done,
+            }));
+      `,
+    )
+  })
+
   it('prints imports and exports', () => {
     expectFormat(
       `import React, {useState} from 'react'\nimport * as path from "node:path"\nimport "./side-effect"\nimport { aVeryLongNameThatIsImportedFromSomewhereFarAwayInTheCodebase } from "../../../somewhere"\nexport { a as b, c }\nexport * from './x'\nexport default function () {}`,

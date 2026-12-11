@@ -43,6 +43,8 @@ function makeIndent(ind: Indentation, options: PrintDocOptions): Indentation {
   }
 }
 
+const makeAlign = (ind: Indentation, n: number): Indentation => ({ value: ind.value + ' '.repeat(n), length: ind.length + n })
+
 /** Removes trailing spaces and tabs from the output, before a newline. Returns how many. */
 function trim(out: string[]): number {
   let count = 0
@@ -98,6 +100,7 @@ function fits(
         for (let i = doc.parts.length - 1; i >= 0; i--) cmds.push({ mode, doc: doc.parts[i]! })
         break
       case 'indent':
+      case 'align':
       case 'indent-if-break':
         cmds.push({ mode, doc: doc.contents })
         break
@@ -150,6 +153,9 @@ export function printDocToString(doc: Doc, options: PrintDocOptions): string {
       switch (doc.type) {
         case 'indent':
           cmds.push({ ind: makeIndent(ind, options), mode, doc: doc.contents })
+          break
+        case 'align':
+          cmds.push({ ind: makeAlign(ind, doc.n), mode, doc: doc.contents })
           break
 
         case 'group':

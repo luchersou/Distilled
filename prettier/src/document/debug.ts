@@ -20,7 +20,18 @@ export function printDocToDebug(doc: Doc): string {
           return first.literal ? 'literalline' : 'hardline'
         }
       }
-      const parts = doc.filter((d) => d !== '').map(print)
+      // Like Prettier's cleanDoc: nested arrays flattened, adjacent strings merged.
+      const flat: Doc[] = []
+      const flatten = (docs: Doc[]): Doc[] => docs.flatMap((d) => (Array.isArray(d) ? flatten(d) : [d]))
+      for (const part of flatten(doc)) {
+        if (part === '') continue
+        const previous = flat.at(-1)
+        const isHardLine = typeof previous === 'object' && !Array.isArray(previous) && previous.type === 'line' && previous.hard
+        if (isHardLine && typeof part === 'object' && !Array.isArray(part) && part.type === 'break-parent') flat[flat.length - 1] = [previous, part]
+        else if (typeof part === 'string' && typeof flat.at(-1) === 'string') flat[flat.length - 1] += part
+        else flat.push(part)
+      }
+      const parts = flat.map(print)
       return parts.length === 1 ? parts[0]! : `[${parts.join(', ')}]`
     }
     switch (doc.type) {
@@ -32,6 +43,8 @@ export function printDocToDebug(doc: Doc): string {
         return 'lineSuffixBoundary'
       case 'indent':
         return `indent(${print(doc.contents)})`
+      case 'align':
+        return `align(${doc.n}, ${print(doc.contents)})`
       case 'line-suffix':
         return `lineSuffix(${print(doc.contents)})`
       case 'fill':
