@@ -30,6 +30,9 @@ const isFile = (suite: Suite): suite is File => suite.file === suite
 export class VitestTestRunner implements VitestRunner {
   config: RunnerConfig
   snapshotResults: SnapshotResult[] = []
+  /** Set by whoever listens: the worker forwards both to the main thread. */
+  onCollected?: VitestRunner['onCollected']
+  onTaskUpdate?: VitestRunner['onTaskUpdate']
   private snapshotStates = new Map<File, SnapshotState>()
   private contextExpects = new WeakMap<Test, ExpectStatic>()
   private options: TestRunnerOptions
