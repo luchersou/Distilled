@@ -55,7 +55,7 @@ describe('the doc printer', () => {
 
   it('fills a line with as many items as fit', () => {
     const numbers = Array.from({ length: 12 }, (_, i) => String(i * 11))
-    const parts = numbers.flatMap((n, i) => (i < numbers.length - 1 ? [[n, ','], line] : [n]))
+    const parts = numbers.flatMap((n, i): Doc[] => (i < numbers.length - 1 ? [[n, ','], line] : [n]))
     expect(print(fill(parts))).toBe('0, 11, 22, 33, 44,\n55, 66, 77, 88, 99,\n110, 121')
   })
 
