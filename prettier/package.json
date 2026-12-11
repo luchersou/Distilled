@@ -1,0 +1,17 @@
+{
+  "name": "prettier-conceptual",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A small, readable conceptual model of Prettier: the Doc IR, the line-fitting printer, comments, and a printer for JSON and a subset of JavaScript.",
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "example": "node examples/basic.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
