@@ -119,7 +119,6 @@ export class Vitest {
     )
     const files = this.state.getFiles(paths)
     this.reporter.onFinished(this.state, files, performanceNow() - start)
-    for (const listener of this.runListeners.splice(0)) listener(files)
     return files
   }
 
@@ -148,11 +147,12 @@ export class Vitest {
     }
     if (toRun.size === 0) return
     this.reporter.onWatcherRerun([...toRun], paths[0]!)
-    await this.runFiles([...toRun].sort())
+    const files = await this.runFiles([...toRun].sort())
     this.reporter.onWatcherStart()
+    for (const listener of this.runListeners.splice(0)) listener(files)
   }
 
-  /** Resolves with the files of the next run that finishes (for scripts driving watch mode). */
+  /** Resolves with the files of the next rerun in watch mode, once reported (for scripts driving it). */
   waitForNextRun(): Promise<File[]> {
     return new Promise((resolve) => this.runListeners.push(resolve))
   }
