@@ -559,11 +559,10 @@ function startTransition(
 }
 
 function mountTransition(): [boolean, (callback: () => void) => void] {
-  const [, setPending] = mountState(false)
+  mountState(false) // isPending, a state hook like any other
   const queue = workInProgressHook!.queue
   const start = startTransition.bind(null, currentlyRenderingFiber!, queue)
   mountWorkInProgressHook().memoizedState = start
-  void setPending
   return [false, start]
 }
 
