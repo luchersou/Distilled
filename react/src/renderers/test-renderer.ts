@@ -12,7 +12,14 @@
  * One move, not three updates: that is what keys buy.
  */
 import type { ReactNode } from '../react/element.ts'
-import { createContainer, flushSync, updateContainer, type HostConfig, type RootOptions } from '../reconciler/index.ts'
+import {
+  createContainer,
+  flushSync,
+  updateContainer,
+  type FiberRoot,
+  type HostConfig,
+  type RootOptions,
+} from '../reconciler/index.ts'
 
 export interface TestInstance {
   type: string
@@ -141,6 +148,8 @@ export interface TestRoot {
   find(predicate: (node: TestInstance) => boolean): TestInstance
   /** The host operations committed since the last call. */
   takeLog(): string[]
+  /** The reconciler's root, as react-dom exposes it, to look at the fibers. */
+  _internalRoot: FiberRoot
 }
 
 export function createRoot(options?: RootOptions): TestRoot {
@@ -148,6 +157,7 @@ export function createRoot(options?: RootOptions): TestRoot {
   const root = createContainer(container, testHostConfig, options)
   return {
     container,
+    _internalRoot: root,
     render(element) {
       updateContainer(element, root)
     },
