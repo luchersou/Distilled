@@ -46,8 +46,8 @@ export class StateManager {
     this.errors = []
   }
 
-  getFiles(paths?: string[]): File[] {
-    const files = [...this.filesMap.values()]
-    return paths ? files.filter((f) => paths.includes(f.filepath)) : files
+  /** In the order of `paths`, not the order in which the workers finished. */
+  getFiles(paths: string[] = [...this.filesMap.keys()]): File[] {
+    return paths.map((path) => this.filesMap.get(path)).filter((file) => file !== undefined)
   }
 }

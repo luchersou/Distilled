@@ -21,6 +21,7 @@ import { parentPort, workerData } from 'node:worker_threads'
 import { startTests, VitestTestRunner } from '../index.ts'
 import { setColors } from '../utils/colors.ts'
 import { processError } from '../utils/error.ts'
+import { nextMacrotask } from '../utils/safe-timers.ts'
 import type { WorkerData, WorkerMessage } from './pool.ts'
 
 const data = workerData as WorkerData
@@ -50,4 +51,7 @@ runner.onCollected = (files) => send({ type: 'collected', files })
 runner.onTaskUpdate = (packs) => send({ type: 'update', packs })
 
 await startTests([data.file], runner, data.root)
+// A promise rejected and never handled is reported only once the microtasks are
+// done: give it a turn of the event loop to show up before saying we are done.
+await nextMacrotask()
 send({ type: 'done', snapshots: runner.snapshotResults, edges, errors: unhandled })

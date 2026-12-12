@@ -48,9 +48,9 @@ export function display(value: unknown, seen: unknown[] = []): string {
   if (Array.isArray(value)) return list(value.map((v) => display(v, next)), '[', ']', value.length)
   if (value instanceof Map) {
     const entries = [...value].map(([k, v]) => `${display(k, next)} => ${display(v, next)}`)
-    return 'Map{' + list(entries, '', '', value.size).trim() + '}'
+    return 'Map' + list(entries, '{', '}', value.size)
   }
-  if (value instanceof Set) return 'Set{' + list([...value].map((v) => display(v, next)), '', '', value.size).trim() + '}'
+  if (value instanceof Set) return 'Set' + list([...value].map((v) => display(v, next)), '{', '}', value.size)
   if (isAsymmetric(value)) return value.toString()
   const keys = Object.keys(value as object)
   const entries = keys.map((key) => `${/^[A-Za-z_$][\w$]*$/.test(key) ? key : display(key)}: ${display((value as any)[key], next)}`)

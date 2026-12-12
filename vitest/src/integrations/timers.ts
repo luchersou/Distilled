@@ -154,7 +154,10 @@ export class FakeTimers {
     throw new Error(`Aborting after running ${this.loopLimit} timers, assuming an infinite loop!`)
   }
 
-  /** `vi.runOnlyPendingTimers()`: what is due up to the last timer scheduled now; timers created meanwhile wait. */
+  /**
+   * `vi.runOnlyPendingTimers()`: advance to the time of the last timer pending
+   * now. Timers created meanwhile run only if they fall before it (sinon's `runToLast`).
+   */
   runToLast(): void {
     let last = this.now
     for (const timer of this.timers.values()) last = Math.max(last, timer.callAt)

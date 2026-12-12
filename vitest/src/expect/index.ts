@@ -61,7 +61,13 @@ export interface ExpectStatic {
   stringContaining(sample: string): asymmetric.StringContaining
   stringMatching(sample: string | RegExp): asymmetric.StringMatching
   closeTo(sample: number, precision?: number): asymmetric.CloseTo
-  not: Record<string, (...args: any[]) => unknown>
+  not: {
+    objectContaining(sample: Record<string, unknown>): asymmetric.ObjectContaining
+    arrayContaining(sample: unknown[]): asymmetric.ArrayContaining
+    stringContaining(sample: string): asymmetric.StringContaining
+    stringMatching(sample: string | RegExp): asymmetric.StringMatching
+    [custom: string]: any
+  }
   [custom: string]: any
 }
 
