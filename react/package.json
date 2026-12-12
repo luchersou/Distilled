@@ -1,0 +1,22 @@
+{
+  "name": "react-conceptual",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A small, readable conceptual model of React: elements, fibers, the interruptible work loop, lanes, the scheduler, child reconciliation with keys, hooks, context, and two renderers (a test renderer and a minimal DOM).",
+  "type": "module",
+  "imports": {
+    "#react/jsx-runtime": "./src/react/jsx-runtime.ts",
+    "#react/jsx-dev-runtime": "./src/react/jsx-runtime.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "example": "node examples/basic.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "jsdom": "^31.0.1",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

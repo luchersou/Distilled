@@ -34,6 +34,7 @@ its API.
 | Prettier | Opinionated code formatter: the Doc IR, the line-fitting printer, comments, and JSON plus a subset of JavaScript | [prettier/](prettier/) | ~3.4k vs. ~27k lines | [prettier/prettier](https://github.com/prettier/prettier) |
 | Vitest | Test framework: collector and runner, expect, spies, fake timers, snapshots, worker pool and watch mode | [vitest/](vitest/) | ~3.6k vs. ~79k lines | [vitest-dev/vitest](https://github.com/vitest-dev/vitest) |
 | SQLite | Embedded SQL database: the pager and its rollback journal, B-trees in the real file format, SQL compiled to bytecode for the VDBE (the model is in TypeScript; the original is in C) | [sqlite/](sqlite/) | ~4.3k vs. ~190k lines | [sqlite/sqlite](https://github.com/sqlite/sqlite) |
+| React | UI library: fibers, the interruptible work loop, lanes, keyed reconciliation, hooks, context, the scheduler, a test renderer and a minimal react-dom | [react/](react/) | ~4.4k vs. ~92k lines | [facebook/react](https://github.com/facebook/react) |
 
 ## How to study a model
 
