@@ -32,6 +32,7 @@ its API.
 | Apache Kafka | Distributed event streaming: replicated logs, consumer groups, transactions (the model is in TypeScript; the original is in Java and Scala) | [kafka/](kafka/) | ~4.2k vs. ~430k lines (broker + clients, without Streams and Connect) | [apache/kafka](https://github.com/apache/kafka) |
 | Tailwind CSS | Utility-first CSS framework: the v4 compiler, from class names to CSS | [tailwind/](tailwind/) | ~3.1k vs. ~51k lines (TypeScript compiler + Rust scanner) | [tailwindlabs/tailwindcss](https://github.com/tailwindlabs/tailwindcss) |
 | Prettier | Opinionated code formatter: the Doc IR, the line-fitting printer, comments, and JSON plus a subset of JavaScript | [prettier/](prettier/) | ~3.4k vs. ~27k lines (doc printer, core and the JavaScript printer, without the parsers; ~50k with every language) | [prettier/prettier](https://github.com/prettier/prettier) |
+| Vitest | Test framework: collector and runner, expect, spies, fake timers, snapshots, worker pool and watch mode | [vitest/](vitest/) | ~3.6k vs. ~79k lines (vitest, expect, spy, snapshot, pretty-format and utils, without Vite, browser mode, coverage and the UI) | [vitest-dev/vitest](https://github.com/vitest-dev/vitest) |
 
 ## How to study a model
 
