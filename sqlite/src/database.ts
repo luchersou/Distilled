@@ -133,20 +133,25 @@ export class Database {
 }
 
 export class Statement {
-  private program: Program
+  private compiled: Program
   private readonly db: Database
   private readonly explained: Explained
 
   constructor(db: Database, explained: Explained) {
     this.db = db
     this.explained = explained
-    this.program = db.compile(explained)
+    this.compiled = db.compile(explained)
+  }
+
+  /** The compiled program (what EXPLAIN lists). */
+  get program(): Program {
+    return this.compiled
   }
 
   get columns(): string[] {
     if (this.explained.explain === 'bytecode') return ['addr', 'opcode', 'p1', 'p2', 'p3', 'p4', 'p5', 'comment']
     if (this.explained.explain === 'plan') return ['id', 'parent', 'notused', 'detail']
-    return this.program.columnNames
+    return this.compiled.columnNames
   }
 
   all(...params: unknown[]): Row[] {
@@ -176,18 +181,18 @@ export class Statement {
     const toRow = (values: unknown[]) => Object.fromEntries(names.map((name, i) => [name, values[i] as Value]))
 
     if (this.explained.explain === 'bytecode') {
-      for (const [addr, op] of this.program.ops.entries()) {
+      for (const [addr, op] of this.compiled.ops.entries()) {
         yield toRow([addr, op.opcode, op.p1, op.p2, op.p3, op.p4 === null ? null : formatP4(op.p4), op.p5, op.comment || null])
       }
       return
     }
     if (this.explained.explain === 'plan') {
-      for (const [i, detail] of this.program.plan.entries()) yield toRow([i + 2, 0, 0, detail])
+      for (const [i, detail] of this.compiled.plan.entries()) yield toRow([i + 2, 0, 0, detail])
       return
     }
 
     for (let attempt = 0; ; attempt++) {
-      const vm = new Vdbe(this.program, this.db.context, params)
+      const vm = new Vdbe(this.compiled, this.db.context, params)
       let failed = false
       try {
         while (vm.step() === 'row') yield toRow(vm.row.map(toJs))
@@ -195,7 +200,7 @@ export class Statement {
         failed = true
         this.db.fail()
         if (error instanceof SchemaChangedError && attempt === 0) {
-          this.program = this.db.compile(this.explained)
+          this.compiled = this.db.compile(this.explained)
           continue
         }
         throw error
