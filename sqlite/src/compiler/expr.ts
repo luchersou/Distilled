@@ -117,33 +117,6 @@ export function exprAffinity(scope: Scope, e: Expr): Affinity {
   return i === -1 ? 'D' : scope.table!.columns[i]!.affinity
 }
 
-/** The name of a result column without an alias: the column's name, or the expression's text. */
-export function exprName(e: Expr): string {
-  switch (e.kind) {
-    case 'column':
-      return e.name
-    case 'literal':
-      return literalText(e.value)
-    case 'param':
-      return '?'
-    case 'unary':
-      return e.op === 'NOT' ? `NOT ${exprName(e.expr)}` : e.op + exprName(e.expr)
-    case 'binary':
-      return `${exprName(e.left)} ${e.op} ${exprName(e.right)}`
-    case 'isnull':
-      return `${exprName(e.expr)} IS ${e.not ? 'NOT ' : ''}NULL`
-    case 'call':
-      return `${e.name}(${e.star ? '*' : e.args.map(exprName).join(', ')})`
-  }
-}
-
-function literalText(value: SqlValue): string {
-  if (value === null) return 'NULL'
-  if (typeof value === 'string') return `'${value.replaceAll("'", "''")}'`
-  if (value instanceof Uint8Array) return `x'${Buffer.from(value).toString('hex')}'`
-  return String(value)
-}
-
 const ARITHMETIC = { '+': 'Add', '-': 'Subtract', '*': 'Multiply', '/': 'Divide', '%': 'Remainder', '||': 'Concat' } as const
 const COMPARISON = { '=': 'Eq', '!=': 'Ne', '<': 'Lt', '<=': 'Le', '>': 'Gt', '>=': 'Ge' } as const
 

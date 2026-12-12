@@ -27,7 +27,6 @@ import {
   collectColumns,
   compileExpr,
   exprKey,
-  exprName,
   registerScope,
   type Scope,
 } from './expr.ts'
@@ -73,7 +72,7 @@ export function compileSelect(b: ProgramBuilder, original: Select, table: Table 
       if (table === null) throw new Error('no tables specified')
       for (const c of table.columns) columns.push({ expr: { kind: 'column', name: c.name }, name: c.name })
     } else {
-      columns.push({ expr: column.expr, name: column.alias ?? exprName(column.expr) })
+      columns.push({ expr: column.expr, name: column.alias ?? (column.expr.kind === 'column' ? column.expr.name : column.text) })
     }
   }
 
@@ -237,7 +236,6 @@ function compileAggregate(
     outputSubroutine.push(b.emit('Gosub', outputReturn))
   } else {
     // First pass: (group keys, used columns) into a sorter.
-    b.plan.push('USE TEMP B-TREE FOR GROUP BY')
     const sorter = b.cursor()
     b.emit('SorterOpen', sorter, groupCount, 0, select.groupBy.map(() => false))
     whereLoop(b, table, select.where, (loop) => {
@@ -248,6 +246,7 @@ function compileAggregate(
       b.emit('MakeRecord', first, groupCount + columns.length, record)
       b.emit('SorterInsert', sorter, record)
     })
+    b.plan.push('USE TEMP B-TREE FOR GROUP BY')
     // Second pass: groups are runs of equal keys.
     const previous = b.register(groupCount)
     const current = b.register(groupCount)

@@ -328,14 +328,16 @@ class Parser {
     const columns: ResultColumn[] = []
     do {
       if (this.acceptOp('*')) {
-        columns.push({ expr: null, alias: null })
+        columns.push({ expr: null, alias: null, text: '*' })
         continue
       }
+      const first = this.peek()
       const expr = this.expr()
+      const text = this.textFrom(first)
       let alias: string | null = null
       if (this.acceptKeyword('AS')) alias = this.identifier()
       else if (this.peek().kind === 'quoted' || (this.peek().kind === 'word' && !isReserved(this.peek().text))) alias = this.identifier()
-      columns.push({ expr, alias })
+      columns.push({ expr, alias, text })
     } while (this.acceptOp(','))
     const from = this.acceptKeyword('FROM') ? this.identifier() : null
     if (this.acceptOp(',') || this.isKeyword('JOIN')) throw new Error('joins are not supported by this model')

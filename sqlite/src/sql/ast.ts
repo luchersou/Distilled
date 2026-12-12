@@ -27,6 +27,8 @@ export interface ColumnDef {
 export interface ResultColumn {
   expr: Expr | null // null: `*`
   alias: string | null
+  /** The expression as written: the column's name when it has no alias. */
+  text: string
 }
 
 export interface OrderTerm {

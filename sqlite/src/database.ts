@@ -171,7 +171,7 @@ export class Statement {
   }
 
   private *execute(params: SqlValue[], result: { changes: number; lastInsertRowid: bigint } | null): Generator<Row> {
-    if (params.length < this.explained.paramCount) throw new Error(`missing parameter: expected ${this.explained.paramCount}, got ${params.length}`)
+    if (this.explained.explain === 'none' && params.length < this.explained.paramCount) throw new Error(`missing parameter: expected ${this.explained.paramCount}, got ${params.length}`)
     const names = this.columns
     const toRow = (values: unknown[]) => Object.fromEntries(names.map((name, i) => [name, values[i] as Value]))
 
