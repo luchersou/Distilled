@@ -1,0 +1,161 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+
+  /* The page's own palette */
+  --color-paper: var(--paper);
+  --color-paper-2: var(--paper-2);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-faint: var(--faint);
+  --color-line: var(--line);
+  --color-amber: var(--amber);
+  --color-amber-deep: var(--amber-deep);
+  --color-amber-soft: var(--amber-soft);
+  --color-night: var(--night);
+  --color-night-2: var(--night-2);
+  --color-night-line: var(--night-line);
+
+  --font-sans: var(--font-geist);
+  --font-mono: var(--font-geist-mono);
+  --font-heading: var(--font-geist);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+:root {
+  /* Warm paper, near-black ink, one amber */
+  --paper: oklch(98.6% 0.005 85);
+  --paper-2: oklch(96.4% 0.007 80);
+  --ink: oklch(19% 0.012 60);
+  --ink-2: oklch(40% 0.012 60);
+  --faint: oklch(55% 0.01 65);
+  --line: oklch(89.5% 0.008 75);
+  --amber: oklch(68% 0.18 52);
+  --amber-deep: oklch(56% 0.17 45);
+  --amber-soft: oklch(94% 0.045 70);
+  /* The code panels are night, so the code reads like an editor */
+  --night: oklch(19% 0.012 60);
+  --night-2: oklch(23% 0.013 60);
+  --night-line: oklch(31% 0.013 60);
+
+  --background: var(--paper);
+  --foreground: var(--ink);
+  --card: var(--paper);
+  --card-foreground: var(--ink);
+  --popover: var(--paper);
+  --popover-foreground: var(--ink);
+  --primary: var(--ink);
+  --primary-foreground: var(--paper);
+  --secondary: var(--paper-2);
+  --secondary-foreground: var(--ink);
+  --muted: var(--paper-2);
+  --muted-foreground: var(--faint);
+  --accent: var(--paper-2);
+  --accent-foreground: var(--ink);
+  --destructive: oklch(57.7% 0.245 27.3);
+  --border: var(--line);
+  --input: var(--line);
+  --ring: var(--amber);
+  --radius: 0.625rem;
+
+  /* Shiki on night: the comments are the point, so they carry the warm light */
+  --shiki-background: transparent;
+  --shiki-foreground: oklch(74% 0.01 70);
+  --shiki-token-comment: oklch(86% 0.1 75);
+  --shiki-token-keyword: oklch(72% 0.1 40);
+  --shiki-token-function: oklch(88% 0.02 80);
+  --shiki-token-string: oklch(80% 0.09 130);
+  --shiki-token-string-expression: oklch(80% 0.09 130);
+  --shiki-token-constant: oklch(80% 0.08 60);
+  --shiki-token-parameter: oklch(80% 0.01 70);
+  --shiki-token-punctuation: oklch(60% 0.01 70);
+  --shiki-token-link: oklch(80% 0.08 60);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  html {
+    overflow-x: clip;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    overflow-x: clip;
+  }
+  ::selection {
+    background: var(--amber-soft);
+    color: var(--ink);
+  }
+  :focus-visible {
+    outline: 2px solid var(--amber);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /* A framed band with "+" marks at its corners, like a drafting sheet */
+  .frame {
+    position: relative;
+    border: 1px solid var(--line);
+  }
+  .frame > .cross {
+    position: absolute;
+    width: 11px;
+    height: 11px;
+    pointer-events: none;
+    background:
+      linear-gradient(var(--faint), var(--faint)) center / 1px 100% no-repeat,
+      linear-gradient(var(--faint), var(--faint)) center / 100% 1px no-repeat;
+  }
+  .frame > .cross-tl { top: -6px; left: -6px; }
+  .frame > .cross-tr { top: -6px; right: -6px; }
+  .frame > .cross-bl { bottom: -6px; left: -6px; }
+  .frame > .cross-br { bottom: -6px; right: -6px; }
+
+  /* A faint dot grid for panels */
+  .dots {
+    background-image: radial-gradient(var(--line) 1px, transparent 1px);
+    background-size: 14px 14px;
+  }
+
+  /* Highlighted code inside the night panels */
+  .code pre { margin: 0; font: 400 13px/1.7 var(--font-geist-mono); }
+  .code code { counter-reset: line; }
+  .code .line::before {
+    counter-increment: line;
+    content: counter(line);
+    display: inline-block;
+    width: 2.5ch;
+    margin-right: 1.5rem;
+    text-align: right;
+    color: oklch(44% 0.01 65);
+  }
+}
