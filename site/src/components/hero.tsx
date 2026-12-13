@@ -38,7 +38,7 @@ export function Hero({ modelCount, repoUrl, children }: HeroProps) {
       {/* A soft wash keeps the headline legible where the stream is densest */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-[78svh] bg-[radial-gradient(ellipse_38%_30%_at_50%_40%,var(--paper)_20%,transparent_100%)]"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[78svh] bg-[radial-gradient(ellipse_75%_42%_at_50%_44%,var(--paper)_45%,transparent_100%)] md:bg-[radial-gradient(ellipse_38%_30%_at_50%_40%,var(--paper)_20%,transparent_100%)]"
       />
       <div
         aria-hidden="true"

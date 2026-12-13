@@ -3,6 +3,22 @@
 import { useEffect, useRef } from "react"
 import { useScroll } from "motion/react"
 
+/** Alpha steps the dots are grouped by, so a frame is a few fills, not thousands. */
+const BUCKETS = 6
+
+/** On a narrow screen, break the heading into shorter lines so the letters stay large. */
+function wrapLines(lines: string[], width: number): string[] {
+  if (width >= 640) return lines
+  const limit = 14
+  const out: string[] = []
+  for (const word of lines.join(" ").split(" ")) {
+    const last = out.at(-1)
+    if (last !== undefined && last.length + 1 + word.length <= limit) out[out.length - 1] = `${last} ${word}`
+    else out.push(word)
+  }
+  return out
+}
+
 interface Dot {
   sx: number
   sy: number
@@ -39,12 +55,18 @@ export function ParticleHeading({ lines }: { lines: string[] }) {
       const ratio = Math.min(window.devicePixelRatio || 1, 2)
       width = canvas.clientWidth
       height = canvas.clientHeight
+      // A hidden or collapsed canvas has nothing to sample yet
+      if (!width || !height) {
+        dots = []
+        return
+      }
       canvas.width = width * ratio
       canvas.height = height * ratio
       context.setTransform(ratio, 0, 0, ratio, 0, 0)
 
       // Draw the text off screen, then keep one dot per grid cell it covers
-      const size = Math.min(112, width / (Math.max(...lines.map((l) => l.length)) * 0.52))
+      const rows = wrapLines(lines, width)
+      const size = Math.min(112, width / (Math.max(...rows.map((l) => l.length)) * 0.52))
       gap = size > 70 ? 4 : 3
       const off = document.createElement("canvas")
       off.width = width
@@ -55,8 +77,8 @@ export function ParticleHeading({ lines }: { lines: string[] }) {
       o.textBaseline = "middle"
       o.font = `600 ${size}px ${family}`
       const lineHeight = size * 1.02
-      lines.forEach((line, i) => {
-        o.fillText(line, width / 2, height / 2 + (i - (lines.length - 1) / 2) * lineHeight)
+      rows.forEach((line, i) => {
+        o.fillText(line, width / 2, height / 2 + (i - (rows.length - 1) / 2) * lineHeight)
       })
       const data = o.getImageData(0, 0, width, height).data
       dots = []
@@ -80,17 +102,27 @@ export function ParticleHeading({ lines }: { lines: string[] }) {
 
     function draw(progress: number) {
       context.clearRect(0, 0, width, height)
+      // Every dot goes into one path per colour and alpha step: a dozen fills a frame
+      const paths = { ink: [] as Path2D[], amber: [] as Path2D[] }
+      for (let b = 0; b < BUCKETS; b++) {
+        paths.ink.push(new Path2D())
+        paths.amber.push(new Path2D())
+      }
       for (const d of dots) {
         const local = Math.min(1, Math.max(0, (progress - d.delay) / 0.65))
         const t = 1 - (1 - local) ** 3
         const x = d.sx + (d.tx - d.sx) * t
         const y = d.sy + (d.ty - d.sy) * t
-        context.globalAlpha = 0.25 + 0.75 * t
-        context.fillStyle = d.amber ? amber : ink
-        const r = (gap / 2) * (0.55 + 0.25 * t)
-        context.beginPath()
-        context.arc(x, y, r, 0, Math.PI * 2)
-        context.fill()
+        const side = gap * (0.5 + 0.25 * t)
+        const bucket = Math.min(BUCKETS - 1, Math.floor(t * BUCKETS))
+        ;(d.amber ? paths.amber : paths.ink)[bucket].rect(x - side / 2, y - side / 2, side, side)
+      }
+      for (let b = 0; b < BUCKETS; b++) {
+        context.globalAlpha = 0.25 + 0.75 * ((b + 1) / BUCKETS)
+        context.fillStyle = ink
+        context.fill(paths.ink[b])
+        context.fillStyle = amber
+        context.fill(paths.amber[b])
       }
       context.globalAlpha = 1
     }
@@ -114,7 +146,11 @@ export function ParticleHeading({ lines }: { lines: string[] }) {
       current = v
       schedule()
     })
+    // Phones resize the window when the address bar shows or hides: only a new width needs new dots
+    let builtFor = canvas.clientWidth
     const onResize = () => {
+      if (canvas.clientWidth === builtFor) return
+      builtFor = canvas.clientWidth
       build()
       schedule()
     }
@@ -129,7 +165,7 @@ export function ParticleHeading({ lines }: { lines: string[] }) {
   return (
     <div ref={wrap} className="relative mx-auto max-w-6xl px-6">
       <h2 className="sr-only">{lines.join(" ")}</h2>
-      <canvas ref={canvasRef} className="h-[300px] w-full md:h-[380px]" aria-hidden="true" />
+      <canvas ref={canvasRef} className="h-[260px] w-full sm:h-[300px] md:h-[380px]" aria-hidden="true" />
     </div>
   )
 }

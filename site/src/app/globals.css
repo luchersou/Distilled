@@ -159,3 +159,93 @@
     color: oklch(44% 0.01 65);
   }
 }
+
+/* ---------- The editor ---------- */
+
+@property --angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+/*
+ * A hairline border with a slow amber light running around it. The light is
+ * painted on its own layer, masked to the 1px ring, so turning it repaints
+ * only that ring and never the window's contents.
+ */
+.glow-border {
+  position: relative;
+  isolation: isolate;
+  background: var(--night-line);
+}
+.glow-border::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  padding: 1px;
+  background: conic-gradient(
+    from var(--angle),
+    transparent 0deg,
+    transparent 250deg,
+    var(--amber) 300deg,
+    oklch(88% 0.09 78) 322deg,
+    transparent 345deg
+  );
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  will-change: transform;
+  animation: glow-spin 7s linear infinite;
+}
+/* Off screen the light stops, so it costs nothing while the page scrolls past */
+.glow-border.is-still::before {
+  animation-play-state: paused;
+}
+@keyframes glow-spin {
+  to { --angle: 360deg; }
+}
+
+/* Lines fill the width, so one can be lit when the outline jumps to it */
+.code .line {
+  display: inline-block;
+  width: 100%;
+  padding-right: 1rem;
+  border-left: 2px solid transparent;
+  transition: background-color 0.8s ease-out, border-color 0.8s ease-out;
+}
+.code .line.is-hit {
+  background: color-mix(in oklch, var(--amber) 18%, transparent);
+  border-left-color: var(--amber);
+  transition: none;
+}
+
+/*
+ * "The idea": the code steps back and only the comments stay lit. One number
+ * on the code block moves, and every token colour but the comments' follows
+ * it, so the change is one transition rather than one per word.
+ */
+@property --idea {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+.code {
+  --shiki-foreground: color-mix(in oklch, oklch(74% 0.01 70) calc(100% - var(--idea) * 88%), var(--night));
+  --shiki-token-keyword: color-mix(in oklch, oklch(72% 0.1 40) calc(100% - var(--idea) * 88%), var(--night));
+  --shiki-token-function: color-mix(in oklch, oklch(88% 0.02 80) calc(100% - var(--idea) * 88%), var(--night));
+  --shiki-token-string: color-mix(in oklch, oklch(80% 0.09 130) calc(100% - var(--idea) * 88%), var(--night));
+  --shiki-token-string-expression: color-mix(in oklch, oklch(80% 0.09 130) calc(100% - var(--idea) * 88%), var(--night));
+  --shiki-token-constant: color-mix(in oklch, oklch(80% 0.08 60) calc(100% - var(--idea) * 88%), var(--night));
+  --shiki-token-parameter: color-mix(in oklch, oklch(80% 0.01 70) calc(100% - var(--idea) * 88%), var(--night));
+  --shiki-token-punctuation: color-mix(in oklch, oklch(60% 0.01 70) calc(100% - var(--idea) * 88%), var(--night));
+  --shiki-token-link: color-mix(in oklch, oklch(80% 0.08 60) calc(100% - var(--idea) * 88%), var(--night));
+  transition: --idea 0.5s ease;
+}
+.code.idea {
+  --idea: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glow-border::before { animation: none; }
+  .code, .code .line { transition: none; }
+}
