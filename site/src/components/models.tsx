@@ -39,7 +39,7 @@ export function Models({ models, repoUrl }: { models: ModelCard[]; repoUrl: stri
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-8% 0px" }}
               transition={{ duration: 0.6, delay: (i % 3) * 0.08, ease: [0.16, 1, 0.3, 1] }}
-              className="flex h-full min-h-48 flex-col justify-between gap-6 p-6"
+              className="flex h-full flex-col justify-between gap-5 p-6 sm:min-h-48"
             >
             <div>
               <div className="flex items-baseline justify-between gap-4">
@@ -50,7 +50,7 @@ export function Models({ models, repoUrl }: { models: ModelCard[]; repoUrl: stri
             </div>
             <div className="flex items-center justify-between font-mono text-xs text-faint">
               <span>{model.folder}/</span>
-              <span className="translate-x-[-4px] opacity-0 transition-all duration-300 group-hover:translate-x-0 group-hover:opacity-100 group-hover:text-ink">
+              <span className="translate-x-[-4px] opacity-0 transition-[opacity,transform,color] duration-300 group-hover:translate-x-0 group-hover:opacity-100 group-hover:text-ink">
                 Read the model
               </span>
             </div>

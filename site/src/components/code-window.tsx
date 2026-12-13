@@ -122,6 +122,7 @@ export function CodeWindow({ files, tree, testRun, repoUrl }: CodeWindowProps) {
   const scale = useTransform(scrollYProgress, [0, 1], [0.88, 1])
   const y = useTransform(scrollYProgress, [0, 1], [80, 0])
   const seen = useInView(frame, { once: true, amount: 0.45 })
+  const onScreen = useInView(frame)
 
   const [openPaths, setOpenPaths] = useState(() => files.slice(0, 3).map((f) => f.path))
   const [activePath, setActivePath] = useState(files[2].path)
@@ -131,7 +132,6 @@ export function CodeWindow({ files, tree, testRun, repoUrl }: CodeWindowProps) {
   const touched = useRef(false)
   const file = files.find((f) => f.path === activePath)!
   const byPath = new Map(files.map((f) => [f.path, f]))
-
 
   const open = (path: string) => {
     setOpenPaths((paths) => (paths.includes(path) ? paths : [...paths, path]))
@@ -185,7 +185,10 @@ export function CodeWindow({ files, tree, testRun, repoUrl }: CodeWindowProps) {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ duration: 1, delay: 0.5 }}
-        className="glow-border relative origin-top rounded-[18px] p-px shadow-[0_50px_140px_-40px_oklch(30%_0.08_50/0.55)]"
+        className={cn(
+          "glow-border origin-top rounded-[18px] p-px shadow-[0_50px_140px_-40px_oklch(30%_0.08_50/0.55)] will-change-transform",
+          !onScreen && "is-still",
+        )}
       >
         <div
           onPointerDown={() => (touched.current = true)}

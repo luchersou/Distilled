@@ -188,12 +188,12 @@ function OriginalPanel({ data, active }: { data: StudyData; active: boolean }) {
   const height = data.pairs.length * ROW
   return (
     <div className="flex h-full flex-col p-5">
-      <div className={cn("mb-3 grid grid-cols-[1fr_64px_1fr] text-[11px]", dim)}>
+      <div className={cn("mb-3 grid grid-cols-[minmax(0,1fr)_28px_minmax(0,1fr)] text-[11px] sm:grid-cols-[minmax(0,1fr)_64px_minmax(0,1fr)]", dim)}>
         <span>Distilled, redis/</span>
         <span />
         <span className="text-right">redis/redis</span>
       </div>
-      <div className="relative grid grid-cols-[1fr_64px_1fr]" style={{ height }}>
+      <div className="relative grid grid-cols-[minmax(0,1fr)_28px_minmax(0,1fr)] sm:grid-cols-[minmax(0,1fr)_64px_minmax(0,1fr)]" style={{ height }}>
         <div>
           {data.pairs.map((p, i) => (
             <motion.div
@@ -204,9 +204,9 @@ function OriginalPanel({ data, active }: { data: StudyData; active: boolean }) {
               style={{ height: ROW }}
               className="flex items-center"
             >
-              <span className="flex w-full items-center justify-between gap-2 rounded-md bg-night-2 px-2.5 py-1.5 font-mono text-[11.5px] ring-1 ring-night-line">
+              <span className="flex w-full min-w-0 items-center justify-between gap-2 rounded-md bg-night-2 px-2 py-1.5 font-mono text-[11px] ring-1 ring-night-line sm:px-2.5 sm:text-[11.5px]">
                 <span className={cn("truncate", bright)}>{p.model.replace("src/", "")}</span>
-                <span className={cn("text-[10px] tabular-nums", dim)}>{p.lines}</span>
+                <span className={cn("hidden text-[10px] tabular-nums sm:inline", dim)}>{p.lines}</span>
               </span>
             </motion.div>
           ))}
@@ -240,9 +240,9 @@ function OriginalPanel({ data, active }: { data: StudyData; active: boolean }) {
               style={{ height: ROW }}
               className="group flex items-center"
             >
-              <span className="flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 font-mono text-[11.5px] ring-1 ring-amber/35 transition-colors group-hover:bg-amber/10">
-                <span className={warm}>{p.original}</span>
-                <ArrowUpRight className="size-3 text-amber opacity-0 transition-opacity group-hover:opacity-100" aria-hidden="true" />
+              <span className="flex w-full min-w-0 items-center justify-between gap-2 rounded-md px-2 py-1.5 font-mono text-[11px] ring-1 ring-amber/35 transition-colors group-hover:bg-amber/10 sm:px-2.5 sm:text-[11.5px]">
+                <span className={cn("truncate", warm)}>{p.original}</span>
+                <ArrowUpRight className="size-3 shrink-0 text-amber opacity-0 transition-opacity group-hover:opacity-100" aria-hidden="true" />
               </span>
             </motion.a>
           ))}
@@ -279,8 +279,19 @@ function StudyWindow({
   progress?: MotionValue<number>
   only?: boolean
 }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const onScreen = useInView(ref)
+  // A step's own window (phones) plays once, the first time it is seen
+  const seen = useInView(ref, { once: true, amount: 0.35 })
+  const live = only ? seen : onScreen
   return (
-    <div className="glow-border rounded-[18px] p-px shadow-[0_40px_100px_-40px_oklch(30%_0.08_50/0.5)]">
+    <div
+      ref={ref}
+      className={cn(
+        "glow-border rounded-[18px] p-px shadow-[0_40px_100px_-40px_oklch(30%_0.08_50/0.5)]",
+        !onScreen && "is-still",
+      )}
+    >
       <div className="overflow-hidden rounded-[17px] bg-night text-[oklch(80%_0.01_70)]">
         <div className="flex items-center gap-3 border-b border-night-line bg-[oklch(21%_0.012_60)] px-3">
           <Logo className="size-4 shrink-0 text-[oklch(90%_0.01_80)]" />
@@ -320,7 +331,7 @@ function StudyWindow({
         )}
         <div className="relative h-[460px]">
           {only ? (
-            steps[active].panel(true)
+            steps[active].panel(live)
           ) : (
             <AnimatePresence mode="wait">
               <motion.div
@@ -331,7 +342,7 @@ function StudyWindow({
                 transition={{ duration: 0.4, ease: EASE }}
                 className="absolute inset-0"
               >
-                {steps[active].panel(true)}
+                {steps[active].panel(live)}
               </motion.div>
             </AnimatePresence>
           )}
@@ -356,20 +367,21 @@ function Step({
 }) {
   const ref = useRef<HTMLDivElement>(null)
   const centred = useInView(ref, { margin: "-45% 0px -45% 0px" })
-  const seen = useInView(ref, { amount: 0.4 })
   useEffect(() => {
     if (centred) onActive(index)
   }, [centred, index, onActive])
 
   return (
-    <div ref={ref} id={`study-step-${index}`} className="flex scroll-mt-32 flex-col justify-center gap-8 py-10 md:min-h-[72svh]">
-      <div className={cn("transition-opacity duration-500 md:opacity-30", active && "md:opacity-100")}>
+    <div ref={ref} id={`study-step-${index}`} className="flex scroll-mt-32 flex-col justify-center gap-8 py-10 lg:min-h-[72svh]">
+      <div className={cn("transition-opacity duration-500 lg:opacity-30", active && "lg:opacity-100")}>
         <span className="font-mono text-sm text-amber-deep">0{index + 1}</span>
         <h3 className="mt-3 text-[clamp(1.6rem,3vw,2.4rem)] leading-tight font-semibold tracking-[-0.03em]">{step.title}</h3>
         <p className="mt-4 max-w-md text-lg leading-relaxed text-ink-2">{step.body}</p>
       </div>
-      {/* On small screens each step carries its own window */}
-      <div className="min-w-0 md:hidden">{seen && <StudyWindow steps={steps} active={index} only />}</div>
+      {/* Below the two-column layout each step carries its own window */}
+      <div className="min-w-0 lg:hidden">
+        <StudyWindow steps={steps} active={index} only />
+      </div>
     </div>
   )
 }
@@ -422,13 +434,13 @@ export function Study({ data, testRun }: { data: StudyData; testRun: TestRun }) 
         </h2>
         <p className="mt-4 max-w-xl text-lg text-ink-2">Shown here with the Redis model. Every folder works the same way.</p>
       </div>
-      <div ref={section} className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-12 px-6 pb-20 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+      <div ref={section} className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-12 px-6 pb-20 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
         <div>
           {steps.map((step, i) => (
             <Step key={step.tab} index={i} step={step} active={active === i} onActive={setActive} steps={steps} />
           ))}
         </div>
-        <div className="hidden md:block">
+        <div className="hidden lg:block">
           <div className="sticky top-[calc(50svh-250px)]">
             <StudyWindow steps={steps} active={active} onSelect={select} progress={progress} />
           </div>
