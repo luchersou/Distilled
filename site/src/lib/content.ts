@@ -6,7 +6,7 @@ import { codeToHtml, createCssVariablesTheme } from "shiki"
 /** The site lives in `site/`; the models sit beside it. */
 const ROOT = path.join(process.cwd(), "..")
 
-export const REPO_URL = "https://github.com/luchersou/Distilled-"
+export const REPO_URL = "https://github.com/luchersou/Distilled"
 
 /** Reads a file from the repository, with Windows line endings normalized. */
 export function readRepoFile(relative: string): string {
