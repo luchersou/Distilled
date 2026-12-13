@@ -1,0 +1,20 @@
+{
+  "name": "vite-conceptual",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A small, readable conceptual model of Vite: the dev server with its plugin pipeline, import rewriting and module graph, hot module replacement, dependency pre-bundling, and a Rollup-style bundler with tree shaking, scope hoisting and code splitting for the build.",
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "example": "node examples/basic.ts"
+  },
+  "dependencies": {
+    "acorn": "^8.19.2"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

@@ -35,6 +35,7 @@ its API.
 | Vitest | Test framework: collector and runner, expect, spies, fake timers, snapshots, worker pool and watch mode | [vitest/](vitest/) | ~3.6k vs. ~79k lines | [vitest-dev/vitest](https://github.com/vitest-dev/vitest) |
 | SQLite | Embedded SQL database (the model is in TypeScript; the original is in C) | [sqlite/](sqlite/) | ~4.3k vs. ~190k lines | [sqlite/sqlite](https://github.com/sqlite/sqlite) |
 | React | UI library: fibers, hooks and the scheduler | [react/](react/) | ~4.4k vs. ~92k lines | [facebook/react](https://github.com/facebook/react) |
+| Vite | Frontend build tool: unbundled dev server with HMR, dependency pre-bundling, and a Rollup-style bundler for the build | [vite/](vite/) | ~3.5k vs. ~87k lines (Vite ~50k + Rollup ~36k) | [vitejs/vite](https://github.com/vitejs/vite) |
 
 ## How to study a model
 
