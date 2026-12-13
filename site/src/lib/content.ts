@@ -192,3 +192,68 @@ export function readSourceTree(folder: string, relative = "src", depth = 0): Tre
       : [{ path: child, name: entry.name, depth, isDir: false, lines: countLines(`${folder}/${child}`) }]
   })
 }
+
+/** The first sentence of a file's opening comment, or "" if it opens with code. */
+export function firstComment(source: string): string {
+  const block = /^\s*\/\*\*?([\s\S]*?)\*\//.exec(source)
+  const text = block
+    ? block[1].replace(/^\s*\* ?/gm, " ")
+    : source.split("\n").filter((l) => /^\s*\/\//.test(l)).slice(0, 3).join(" ").replace(/\/\/\s?/g, "")
+  const flat = text.replace(/\s+/g, " ").replace(/[*`]/g, "").trim()
+  return /^(.+?[.:])(\s|$)/.exec(flat)?.[1] ?? flat
+}
+
+export interface StudyRow {
+  concept: string
+  file: string
+  lines: number | null
+  summary: string
+}
+
+export interface StudyData {
+  title: string
+  intro: string
+  diagram: string[]
+  rows: StudyRow[]
+  pairs: { model: string; lines: number; original: string; url: string }[]
+}
+
+/** Everything the "how to study" panels show, read from one model's folder. */
+export function readStudyData(folder: string): StudyData {
+  const readme = readRepoFile(`${folder}/README.md`)
+  const title = readme.split("\n")[0].replace(/^#\s*/, "").replace(/\s+—\s+/, ", ")
+  const intro = readme
+    .split("\n\n")[1]
+    .replace(/\[\*\*([^*]+)\*\*\]\([^)]+\)/g, "$1")
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+    .replace(/\s+/g, " ")
+  const diagram = /## Architecture in one picture\s+```\n([\s\S]*?)```/.exec(readme)?.[1].replace(/\n$/, "").split("\n") ?? []
+
+  const rows = readReadingOrder(folder).map(({ concept, where }) => {
+    const file = /src\/[\w/.-]+/.exec(where)?.[0] ?? where
+    const isFile = file.endsWith(".ts")
+    const source = isFile ? readRepoFile(`${folder}/${file}`) : ""
+    return {
+      concept,
+      file,
+      lines: isFile ? source.replace(/\n$/, "").split("\n").length : null,
+      summary: isFile ? firstComment(source) : "",
+    }
+  })
+
+  const pairs = [
+    ["src/server.ts", "src/server.c"],
+    ["src/connection.ts", "src/networking.c"],
+    ["src/storage/dict.ts", "src/dict.c"],
+    ["src/storage/skiplist.ts", "src/t_zset.c"],
+    ["src/storage/database.ts", "src/db.c"],
+    ["src/persistence/aof.ts", "src/aof.c"],
+  ].map(([model, original]) => ({
+    model,
+    lines: countLines(`${folder}/${model}`),
+    original,
+    url: `https://github.com/redis/redis/blob/unstable/${original}`,
+  }))
+
+  return { title, intro, diagram, rows, pairs }
+}

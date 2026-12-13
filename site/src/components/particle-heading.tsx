@@ -39,6 +39,11 @@ export function ParticleHeading({ lines }: { lines: string[] }) {
       const ratio = Math.min(window.devicePixelRatio || 1, 2)
       width = canvas.clientWidth
       height = canvas.clientHeight
+      // A hidden or collapsed canvas has nothing to sample yet
+      if (!width || !height) {
+        dots = []
+        return
+      }
       canvas.width = width * ratio
       canvas.height = height * ratio
       context.setTransform(ratio, 0, 0, ratio, 0, 0)

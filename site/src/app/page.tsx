@@ -12,7 +12,7 @@ import { Study } from "@/components/study"
 import {
   readEditorFiles,
   readModels,
-  readReadingOrder,
+  readStudyData,
   readSourceTree,
   REDIS_TEST_RUN,
   REPO_URL,
@@ -43,7 +43,7 @@ export default async function Home() {
 
         <Principles />
 
-        <Study readingOrder={readReadingOrder("redis")} testRun={REDIS_TEST_RUN} />
+        <Study data={readStudyData("redis")} testRun={REDIS_TEST_RUN} />
 
         <Models models={models} repoUrl={REPO_URL} />
 
