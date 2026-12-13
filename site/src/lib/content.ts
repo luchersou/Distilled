@@ -97,28 +97,98 @@ export async function highlight(code: string): Promise<string> {
   return codeToHtml(code, { lang: "ts", theme })
 }
 
-/** The first `count` lines of a repository file, highlighted. */
-export async function highlightFile(relative: string, count: number): Promise<string> {
-  return highlight(readRepoFile(relative).split("\n").slice(0, count).join("\n"))
+export function countLines(relative: string): number {
+  return readRepoFile(relative).replace(/\n$/, "").split("\n").length
 }
 
-export interface TreeEntry {
+export interface OutlineItem {
+  name: string
+  kind: "class" | "function" | "interface" | "type" | "const" | "method"
+  line: number
+}
+
+/** Top-level declarations and class members, as an editor's outline lists them. */
+export function outline(source: string): OutlineItem[] {
+  const items: OutlineItem[] = []
+  const keywords = new Set(["if", "for", "while", "switch", "return", "catch", "function"])
+  source.split("\n").forEach((text, i) => {
+    const top = /^(?:export\s+)?(?:default\s+)?(?:abstract\s+)?(class|function|interface|type|const)\s+([\w$]+)/.exec(text)
+    if (top) {
+      items.push({ name: top[2], kind: top[1] as OutlineItem["kind"], line: i + 1 })
+      return
+    }
+    const member = /^ {2}(?:static\s+|async\s+|readonly\s+)*(?:get\s+|set\s+|\*)?(#?[\w$]+)\s*(?:<[^>]*>)?\(/.exec(text)
+    if (member && !keywords.has(member[1])) items.push({ name: member[1], kind: "method", line: i + 1 })
+  })
+  return items
+}
+
+/** The share of non-empty lines that are comments. */
+export function commentShare(source: string): number {
+  const lines = source.split("\n").filter((l) => l.trim())
+  const comments = lines.filter((l) => /^\s*(\/\/|\/\*|\*)/.test(l))
+  return Math.round((comments.length / lines.length) * 100)
+}
+
+export interface EditorFile {
+  /** Path inside the model, e.g. src/storage/dict.ts */
+  path: string
+  name: string
+  lines: number
+  html: string
+  outline: OutlineItem[]
+  comments: number
+  concept: string
+  original: { path: string; url: string }[]
+}
+
+const REDIS_ORIGINAL = "https://github.com/redis/redis/blob/unstable/"
+
+/** The Redis files the hero's editor can open, each with its counterpart in redis/redis. */
+const EDITOR_FILES: { path: string; original: string[] }[] = [
+  { path: "src/server.ts", original: ["src/server.c", "src/ae.c"] },
+  { path: "src/protocol/resp-parser.ts", original: ["src/networking.c"] },
+  { path: "src/storage/dict.ts", original: ["src/dict.c"] },
+  { path: "src/storage/skiplist.ts", original: ["src/t_zset.c"] },
+  { path: "src/storage/database.ts", original: ["src/db.c", "src/expire.c"] },
+]
+
+export async function readEditorFiles(): Promise<EditorFile[]> {
+  const order = readReadingOrder("redis")
+  return Promise.all(
+    EDITOR_FILES.map(async ({ path: file, original }) => {
+      const source = readRepoFile(`redis/${file}`).replace(/\n$/, "")
+      return {
+        path: file,
+        name: file.split("/").pop()!,
+        lines: source.split("\n").length,
+        html: await highlight(source),
+        outline: outline(source),
+        comments: commentShare(source),
+        concept: order.find((row) => row.where.includes(file))?.concept ?? "",
+        original: original.map((p) => ({ path: p, url: REDIS_ORIGINAL + p })),
+      }
+    }),
+  )
+}
+
+export interface TreeFile {
+  path: string
   name: string
   depth: number
   isDir: boolean
+  lines: number
 }
 
-/** A folder's files, directories first, as an editor's sidebar lists them. */
-export function readTree(relative: string, depth = 0): TreeEntry[] {
-  const entries = readdirSync(path.join(ROOT, relative), { withFileTypes: true }).sort(
+/** The model's source tree with line counts, for the editor's sidebar. */
+export function readSourceTree(folder: string, relative = "src", depth = 0): TreeFile[] {
+  const entries = readdirSync(path.join(ROOT, folder, relative), { withFileTypes: true }).sort(
     (a, b) => Number(b.isDirectory()) - Number(a.isDirectory()) || a.name.localeCompare(b.name),
   )
-  return entries.flatMap((entry) => [
-    { name: entry.name, depth, isDir: entry.isDirectory() },
-    ...(entry.isDirectory() ? readTree(`${relative}/${entry.name}`, depth + 1) : []),
-  ])
-}
-
-export function countLines(relative: string): number {
-  return readRepoFile(relative).replace(/\n$/, "").split("\n").length
+  return entries.flatMap((entry) => {
+    const child = `${relative}/${entry.name}`
+    return entry.isDirectory()
+      ? [{ path: child, name: entry.name, depth, isDir: true, lines: 0 }, ...readSourceTree(folder, child, depth + 1)]
+      : [{ path: child, name: entry.name, depth, isDir: false, lines: countLines(`${folder}/${child}`) }]
+  })
 }
