@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState, type ReactNode } from "react"
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react"
 import { AnimatePresence, motion, useInView, useScroll, useTransform, type MotionValue } from "motion/react"
 import { ArrowUpRight, BookOpen, FolderTree, GitFork, Terminal } from "lucide-react"
 import { Logo } from "@/components/logo"
@@ -184,7 +184,7 @@ function SourcePanel({ data, active }: { data: StudyData; active: boolean }) {
 /* ---------- Step 4: the original ---------- */
 
 function OriginalPanel({ data, active }: { data: StudyData; active: boolean }) {
-  const ROW = 46
+  const ROW = 42
   const height = data.pairs.length * ROW
   return (
     <div className="flex h-full flex-col p-5">
@@ -329,7 +329,8 @@ function StudyWindow({
             <motion.div style={{ scaleX: progress }} className="h-full origin-left bg-amber" />
           </div>
         )}
-        <div className="relative h-[460px]">
+        {/* The sticky window shrinks on short screens so it always fits below the nav */}
+        <div className={cn("relative", only ? "h-[460px]" : "h-[clamp(400px,calc(100svh-11.5rem),460px)]")}>
           {only ? (
             steps[active].panel(live)
           ) : (
@@ -358,12 +359,14 @@ function Step({
   active,
   onActive,
   steps,
+  last,
 }: {
   index: number
   step: StepDef
   active: boolean
   onActive: (i: number) => void
   steps: StepDef[]
+  last?: boolean
 }) {
   const ref = useRef<HTMLDivElement>(null)
   const centred = useInView(ref, { margin: "-45% 0px -45% 0px" })
@@ -372,7 +375,16 @@ function Step({
   }, [centred, index, onActive])
 
   return (
-    <div ref={ref} id={`study-step-${index}`} className="flex scroll-mt-32 flex-col justify-center gap-8 py-10 lg:min-h-[72svh]">
+    <div
+      ref={ref}
+      id={`study-step-${index}`}
+      className={cn(
+        "flex scroll-mt-32 flex-col justify-center gap-8 py-10 lg:min-h-[72svh]",
+        // The last step ends exactly one window below its title, so the sticky
+        // window lets go only once this title has climbed level with its top
+        last && "lg:min-h-[calc(var(--study-window,500px)+2.5rem)] lg:justify-start lg:pb-0",
+      )}
+    >
       <div className={cn("transition-opacity duration-500 lg:opacity-30", active && "lg:opacity-100")}>
         <span className="font-mono text-sm text-amber-deep">0{index + 1}</span>
         <h3 className="mt-3 text-[clamp(1.6rem,3vw,2.4rem)] leading-tight font-semibold tracking-[-0.03em]">{step.title}</h3>
@@ -391,6 +403,15 @@ export function Study({ data, testRun }: { data: StudyData; testRun: TestRun }) 
   const section = useRef<HTMLDivElement>(null)
   const { scrollYProgress } = useScroll({ target: section, offset: ["start 0.5", "end 0.5"] })
   const progress = useTransform(scrollYProgress, [0, 1], [0, 1])
+  const windowRef = useRef<HTMLDivElement>(null)
+  const [windowHeight, setWindowHeight] = useState<number>()
+  useEffect(() => {
+    const el = windowRef.current
+    if (!el) return
+    const observer = new ResizeObserver(() => setWindowHeight(el.offsetHeight))
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
 
   const steps: StepDef[] = [
     {
@@ -434,14 +455,27 @@ export function Study({ data, testRun }: { data: StudyData; testRun: TestRun }) 
         </h2>
         <p className="mt-4 max-w-xl text-lg text-ink-2">Shown here with the Redis model. Every folder works the same way.</p>
       </div>
-      <div ref={section} className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-12 px-6 pb-20 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+      <div
+        ref={section}
+        style={windowHeight ? ({ "--study-window": `${windowHeight}px` } as CSSProperties) : undefined}
+        className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-12 px-6 pb-20 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]"
+      >
         <div>
           {steps.map((step, i) => (
-            <Step key={step.tab} index={i} step={step} active={active === i} onActive={setActive} steps={steps} />
+            <Step
+              key={step.tab}
+              index={i}
+              step={step}
+              active={active === i}
+              onActive={setActive}
+              steps={steps}
+              last={i === steps.length - 1}
+            />
           ))}
         </div>
-        <div className="hidden lg:block">
-          <div className="sticky top-[calc(50svh-250px)]">
+        <div className="hidden pt-12 lg:block">
+          {/* Centred in the viewport, but never higher than the floating nav allows */}
+          <div ref={windowRef} className="sticky top-[max(6rem,calc(50svh-var(--study-window,500px)/2))]">
             <StudyWindow steps={steps} active={active} onSelect={select} progress={progress} />
           </div>
         </div>
